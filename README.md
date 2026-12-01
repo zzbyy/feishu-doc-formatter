@@ -4,6 +4,19 @@
 
 ## 安装
 
+### 方式一：Tampermonkey 用户脚本（无需 Chrome 商店上架或开发者模式）
+
+1. 在浏览器安装 [Tampermonkey](https://www.tampermonkey.net/)（Chrome / Edge / Safari / Firefox 均可，建议使用 Chrome 123 或更新版本）。
+2. 打开根目录脚本的 Raw 链接即可触发 Tampermonkey 一键安装：[feishu-doc-formatter.user.js](https://raw.githubusercontent.com/zzbyy/feishu-doc-formatter/main/feishu-doc-formatter.user.js)（也可以在 Tampermonkey 面板新建脚本并粘贴 `feishu-doc-formatter.user.js` 全文）。
+3. 刷新已经打开的飞书或 Lark 文档即可生效。
+
+- 点击文档右下角悬浮图标、按快捷键 `Alt+Shift+O`，或在 Tampermonkey 扩展菜单中点「阅读样式设置」，即可在页内打开完整的设置与实时预览弹窗；菜单中也支持一键临时停用样式或隐藏悬浮按钮。
+- 用户脚本单文件自包含且不发起任何外部网络请求，适合直接安装或发布到 Greasy Fork。由于脚本不包含约 21 MB 的内置中文字体文件，会优先匹配本机已安装的 `iA Writer Mono V` 与霞鹜新致宋，缺失时按字体栈自动回退；如需与扩展版完全一致的字体，可将 `extension/fonts/` 下的 TTF 安装到系统，或改用下方的 Chrome 扩展版。
+
+![Tampermonkey 页内设置与实时预览](docs/userscript-settings.png)
+
+### 方式二：Chrome 扩展（内置离线字体）
+
 1. 在 Chrome 123 或更新版本的地址栏输入 `chrome://extensions`，打开右上角的「开发者模式」。
 2. 点「加载已解压的扩展程序」，选择本仓库里的 **extension** 文件夹。选中的文件夹里应当直接包含 `manifest.json`。
 3. 刷新已经打开的飞书文档。以后打开文档会自动生效。
