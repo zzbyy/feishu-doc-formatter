@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>阅读样式设置 · 飞书文档</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="reader.css">
+  <link rel="stylesheet" href="options.css">
+  <script src="settings.js" defer></script>
+  <script src="options.js" defer></script>
+</head>
+<body>
+  <header class="page-header">
+    <div class="page-header-inner">
+      <div>
+        <h1>阅读样式设置</h1>
+        <p>设置保存在这台浏览器，保存后应用到飞书文档。</p>
+      </div>
+      <div class="actions">
+        <p id="status" class="status" role="status"></p>
+        <div class="buttons">
+          <button id="retry" type="button" hidden>重新读取</button>
+          <button id="reset" type="button" disabled>恢复默认</button>
+          <button class="primary-button" type="submit" form="settings" disabled>保存设置</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <form id="settings" aria-label="阅读样式设置" novalidate>
+      <nav class="section-nav" id="section-nav" aria-label="设置分组"></nav>
+      <fieldset id="controls" aria-describedby="field-help" disabled>
+        <legend class="visually-hidden">字体和排版</legend>
+        <p class="field-help" id="field-help">留空或选择「默认」即可沿用主题设置。多个字体用英文逗号分隔。</p>
+        <div class="sections" id="sections"></div>
+      </fieldset>
+    </form>
+
+    <aside class="preview-panel" aria-labelledby="preview-heading">
+      <h2 id="preview-heading">实时预览</h2>
+      <article id="preview" data-ofd-root aria-label="文档样例">
+        <div data-ofd-block="title">阅读笔记</div>
+        <div data-ofd-body>
+          <h3 data-ofd-block="heading-1" data-ofd-top-level><span data-ofd-text>每周回顾 · Week 01</span></h3>
+          <p data-ofd-block="paragraph" data-ofd-top-level data-ofd-text>把本周的观察写下来，留下值得在下周继续探索的问题。</p>
+          <p data-ofd-block="paragraph" data-ofd-top-level data-ofd-text>今天先从一条 <code>note</code> 开始。</p>
+
+          <div class="preview-code" data-ofd-block="code" data-ofd-top-level data-ofd-code-frame>
+            <pre>const next = '写下一条观察';</pre>
+          </div>
+
+          <div class="preview-table" data-ofd-block="table">
+            <div class="docx-table-inner-wrapper">
+              <table aria-label="回顾清单">
+                <thead>
+                  <tr>
+                    <th scope="col" data-ofd-block="header-cell"><div data-ofd-text>回顾事项</div></th>
+                    <th scope="col" data-ofd-block="header-cell"><div data-ofd-text>状态</div></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td data-ofd-block="cell"><div data-ofd-text>整理笔记</div></td>
+                    <td data-ofd-block="cell"><div data-ofd-text>已完成</div></td>
+                  </tr>
+                  <tr>
+                    <td data-ofd-block="cell"><div data-ofd-text>记录下周的问题</div></td>
+                    <td data-ofd-block="cell"><div data-ofd-text>待开始</div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <details id="heading-preview" class="heading-preview">
+            <summary>查看 H2–H6 标题</summary>
+            <div data-ofd-body class="heading-samples">
+              <h4 data-ofd-block="heading-2" data-ofd-top-level><span data-ofd-text>H2 本周观察</span></h4>
+              <h5 data-ofd-block="heading-3" data-ofd-top-level><span data-ofd-text>H3 阅读记录</span></h5>
+              <h6 data-ofd-block="heading-4" data-ofd-top-level><span data-ofd-text>H4 计划安排</span></h6>
+              <p data-ofd-block="heading-5" data-ofd-top-level><span data-ofd-text>H5 查阅资料</span></p>
+              <p data-ofd-block="heading-6" data-ofd-top-level><span data-ofd-text>H6 补充说明</span></p>
+            </div>
+          </details>
+        </div>
+      </article>
+    </aside>
+  </main>
+</body>
+</html>

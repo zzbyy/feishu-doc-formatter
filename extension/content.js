@@ -6,6 +6,12 @@
   const BLOCK = '[data-block-type][data-block-id]';
   const TEXT = '.zone-container.text-editor[data-zone-container]';
   const INLINE = 'a[href], [role="link"], .ace-line .link, code, .inline-code';
+  const TABLE_HEADER = [
+    'th', '[role="columnheader"]', '[role="rowheader"]',
+    '.sticky-row-wrapper .sticky-row > td',
+    'table.header-row > tbody > tr.first-row > td',
+    'table.header-column > tbody > tr > td:first-child',
+  ].join(', ');
   const CHROME = [
     'nav', 'aside', '[role="navigation"]', '[role="toolbar"]', '[role="dialog"]',
     '.navigation-bar', '.doc-meta-entry-container', '.task-list-sider-bar-container',
@@ -50,9 +56,7 @@
     const heading = nativeType.match(/^heading([1-9])$/);
     if (heading) return `heading-${heading[1]}`;
 
-    if (nativeType === 'table_cell' && element.matches(
-      'th, [role="columnheader"], [role="rowheader"], .sticky-row-wrapper .first-row > td',
-    )) return 'header-cell';
+    if (nativeType === 'table_cell' && element.matches(TABLE_HEADER)) return 'header-cell';
 
     return blockTypes.get(nativeType);
   }
@@ -119,7 +123,12 @@
     pendingFrame = undefined;
     activePath = documentPath();
     const found = activePath && findDocument();
-    editor = found ? found.candidate : null;
+    const nextEditor = found ? found.candidate : null;
+    if (editor !== nextEditor) {
+      tableHeaderObserver.disconnect();
+      if (nextEditor) tableHeaderObserver.observe(nextEditor, { subtree: true, attributeFilter: ['class'] });
+      editor = nextEditor;
+    }
     page = editor?.closest(PAGE);
     const next = found ? collect(editor, found.body) : new Map();
 
@@ -144,6 +153,11 @@
   function onNavigation() {
     if (documentPath() !== activePath) schedule();
   }
+
+  // Feishu can toggle its table header classes without replacing the existing cells.
+  const tableHeaderObserver = new MutationObserver((records) => {
+    if (records.some(({ target }) => target.matches('table, tr'))) schedule();
+  });
 
   // Watch element mounts and native attributes only. Our own annotations do not trigger this observer.
   const observer = new MutationObserver((records) => {

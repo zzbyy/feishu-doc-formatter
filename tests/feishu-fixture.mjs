@@ -1,15 +1,19 @@
-export function paragraph(id, text) {
-  return block('text', zone(`<span data-slate-string="true">${text}</span>`), id);
+export function paragraph(id, text, zoneAttributes = '') {
+  return block('text', zone(`<span data-slate-string="true">${text}</span>`, zoneAttributes), id);
 }
 
 function block(type, content, id = type) {
-  return `<div id="${id}" class="block docx-${type}-block" data-block-type="${type}" data-block-id="${id}" data-record-id="record-${id}">
+  return `<div id="${id}" class="block docx-${type}-block ${type}-block" data-block-type="${type}" data-block-id="${id}" data-record-id="record-${id}">
     ${content}
   </div>`;
 }
 
-function zone(content) {
-  return `<div class="zone-container text-editor" data-zone-container><div class="ace-line">${content}</div></div>`;
+function zone(content, attributes = '') {
+  return `<div class="zone-container text-editor" data-zone-container ${attributes}><div class="ace-line">${content}</div></div>`;
+}
+
+function tableCell(id, content, attributes = '') {
+  return `<td id="${id}" class="table-cell-block" data-block-type="table_cell" data-block-id="${id}" data-record-id="record-${id}" ${attributes}>${content}</td>`;
 }
 
 export const documentMarkup = `
@@ -36,12 +40,23 @@ export const documentMarkup = `
             </div>
           </div>
         </div>`)}
-        ${block('table', `<table>
-          <tbody>
-            <tr><td id="cell" class="block docx-table-cell-block" data-block-type="table_cell" data-block-id="cell" data-record-id="record-cell">${paragraph('cell-text', 'A table cell')}</td></tr>
-            <tr><td id="cell-alt" class="block docx-table-cell-block" data-block-type="table_cell" data-block-id="cell-alt" data-record-id="record-cell-alt">${paragraph('cell-alt-text', 'Another table cell')}</td></tr>
-          </tbody>
-        </table>`)}
+        ${block('table', `
+          <div role="toolbar" contenteditable="false"><button id="table-control">Insert row</button></div>
+          <div class="docx-table-inner-wrapper">
+            <table id="native-table" class="table">
+              <tbody>
+                <tr class="first-row">
+                  ${tableCell('column-heading', paragraph('column-heading-text', 'Column title'))}
+                  ${tableCell('other-heading', paragraph('other-heading-text', 'Another title'))}
+                </tr>
+                <tr>
+                  ${tableCell('cell', paragraph('cell-text', 'A table cell'))}
+                  ${tableCell('cell-alt', paragraph('cell-alt-text', 'See <a id="table-link" data-link-node href="/docx/synthetic-link">details</a>', 'style="text-align: right"') +
+                    block('heading2', zone('A nested heading'), 'table-heading'), 'style="vertical-align: middle"')}
+                </tr>
+              </tbody>
+            </table>
+          </div>`)}
         ${block('divider', '<hr>')}
         ${paragraph('inline', 'See <a id="inline-link" data-link-node href="/docx/another-synthetic-document">another page</a> or use <code id="inline-code">sample</code>.')}
         ${paragraph('input', 'Editable text')}
@@ -94,6 +109,10 @@ export function fixture({
         #page { background: rgb(252, 253, 254); color: rgb(15, 17, 19); }
         #page :is(.text-editor, .ace-line) { font: 14px sans-serif; color: rgb(15, 17, 19); }
         #body { width: 1050px; }
+        .ccm-scope .docx-table-block .text-block .text-editor { line-height: var(--table-cell-text-line-height) !important; }
+        .docx-table-block { --table-cell-text-line-height: 23px; }
+        #table-control { font: 12px sans-serif; color: rgb(9, 41, 87); }
+        #native-table { width: 850px; }
         .editor-kit-code-block, .code-block-line { background-color: rgb(235, 242, 248); }
         .code-line-wrapper { font: 14px / 18px monospace; }
         .code-hljs-number { color: rgb(122, 62, 157); }
@@ -103,7 +122,7 @@ export function fixture({
     </head>
     <body>
       <header id="app-header">Application toolbar <button id="app-tool">Share</button></header>
-      <main id="workspace">${hasDocument ? documentContent : ''}</main>
+      <main id="workspace" class="ccm-scope">${hasDocument ? documentContent : ''}</main>
       <aside id="comments" contenteditable="true">A comment outside the document</aside>
       ${lookalike ? '<div id="lookalike" class="docx-page-block"><h1>Generic heading</h1><div contenteditable="true" data-slate-editor="true">Generic editor</div></div>' : ''}
     </body>

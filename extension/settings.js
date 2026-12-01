@@ -1,0 +1,147 @@
+// Shared by the isolated content script and the extension's settings page.
+const OFDSettings = (() => {
+  const fields = [];
+  let group = '正文';
+
+  function numeric(key, label, token, unit, min, max, step = 'any') {
+    fields.push({ key, label, token: '--ofd-' + token, group, type: 'number', unit, min, max, step });
+  }
+  function font(key, label, token) {
+    fields.push({ key, label, token: '--ofd-' + token, group, type: 'font' });
+  }
+  function select(key, label, token, choices) {
+    fields.push({ key, label, token: '--ofd-' + token, group, type: 'select', choices });
+  }
+
+  font('bodyFont', '正文字体', 'font-text');
+  numeric('bodySize', '正文字号', 'font-text-size', 'px', 8, 64);
+  numeric('bodyLineHeight', '正文行高', 'line-height-normal', '倍', 0.8, 4);
+  numeric('lineWidth', '正文最大宽度', 'line-width', 'px', 240, 2400);
+  numeric('paragraphSpacing', '段落间距', 'p-spacing', 'px', 0, 160);
+
+  group = '标题层级';
+  font('headingFont', '章节标题字体', 'font-heading');
+  numeric('headingLineHeight', '章节标题行高', 'heading-line-height', '倍', 0.8, 4);
+  numeric('headingSpacing', '标题间距', 'heading-spacing', 'px', 0, 160);
+  for (let level = 1; level <= 6; level++) {
+    numeric('h' + level + 'Size', 'H' + level + ' 字号', 'h' + level + '-size', 'px', 8, 120);
+    numeric('h' + level + 'Weight', 'H' + level + ' 字重', 'h' + level + '-weight', '', 1, 1000, 1);
+  }
+
+  group = '文档标题';
+  font('titleFont', '文档标题字体', 'inline-title-font');
+  numeric('titleSize', '文档标题字号', 'inline-title-size', 'px', 8, 120);
+  numeric('titleWeight', '文档标题字重', 'inline-title-weight', '', 1, 1000, 1);
+  numeric('titleLineHeight', '文档标题行高', 'inline-title-line-height', '倍', 0.8, 4);
+  select('titleAlign', '文档标题对齐', 'inline-title-align', [['left','左对齐'], ['center','居中'], ['right','右对齐']]);
+  numeric('titleBorderWidth', '标题分隔线粗细', 'inline-title-border-width', 'px', 0, 10);
+  numeric('titlePadding', '标题到分隔线', 'inline-title-padding-bottom', 'px', 0, 120);
+  numeric('titleMargin', '分隔线下方间距', 'inline-title-margin-bottom', 'px', 0, 160);
+
+  group = '表格';
+  font('tableFont', '表格字体', 'table-font');
+  numeric('tableSize', '表格字号', 'table-text-size', 'px', 8, 64);
+  numeric('tableLineHeight', '表格行高', 'table-line-height', '倍', 0.8, 4);
+  numeric('tableHeaderWeight', '表头字重', 'table-header-weight', '', 1, 1000, 1);
+  numeric('tablePaddingX', '单元格左右留白', 'table-cell-padding-inline', 'px', 0, 64);
+  numeric('tablePaddingY', '单元格上下留白', 'table-cell-padding-block', 'px', 0, 64);
+  numeric('tableBorderWidth', '单元格边线粗细', 'table-border-width', 'px', 0, 10);
+  select('tableCellAlign', '单元格文字对齐', 'table-cell-align', [['start','靠左'], ['center','居中'], ['end','靠右']]);
+
+  group = '代码';
+  font('codeFont', '等宽字体', 'font-monospace');
+  numeric('codeScale', '代码字号相对正文', 'code-scale', '倍', 0.5, 2);
+
+  const prefix = 'reader.';
+  const storageKeys = fields.map(field => prefix + field.key);
+
+  function validate(field, raw) {
+    if (raw == null || String(raw).trim() === '') return null;
+    if (field.type === 'number') {
+      if (typeof raw !== 'number' && typeof raw !== 'string') throw new Error(field.label + '需要填写数字');
+      const number = Number(raw);
+      if (!Number.isFinite(number) || number < field.min || number > field.max ||
+          (field.step === 1 && !Number.isInteger(number))) {
+        throw new Error(field.label + '的范围为 ' + field.min + ' 至 ' + field.max);
+      }
+      return number;
+    }
+    if (typeof raw !== 'string') throw new Error(field.label + '格式无效');
+    const value = raw.trim();
+    if (field.type === 'select') {
+      if (!field.choices.some(([option]) => value === option)) throw new Error(field.label + '选项无效');
+    } else if (value.length > 1024 || /[;{}()]/.test(value) ||
+               /^(initial|inherit|unset|revert|revert-layer)$/i.test(value) ||
+               !CSS.supports('font-family', value)) {
+      throw new Error(field.label + '请填写以英文逗号分隔的字体名称');
+    }
+    return value;
+  }
+
+  async function read() {
+    const raw = await chrome.storage.local.get(storageKeys);
+    const result = {};
+    for (const field of fields) {
+      try {
+        const value = validate(field, raw[prefix + field.key]);
+        if (value !== null) result[field.key] = value;
+      } catch {
+        // Retired settings or invalid stored values inherit the theme default.
+      }
+    }
+    return result;
+  }
+
+  async function update(changes) {
+    const entries = {};
+    for (const field of fields) {
+      if (Object.hasOwn(changes, field.key)) entries[prefix + field.key] = validate(field, changes[field.key]);
+    }
+    // Store fields independently so different settings tabs cannot overwrite unrelated edits.
+    if (Object.keys(entries).length) await chrome.storage.local.set(entries);
+    return read();
+  }
+
+  async function reset() {
+    await chrome.storage.local.remove(storageKeys);
+    return read();
+  }
+
+  function apply(target, overrides) {
+    for (const field of fields) {
+      const raw = overrides[field.key];
+      const value = validate(field, raw);
+      if (value === null) target.style.removeProperty(field.token);
+      else target.style.setProperty(field.token, String(value) + (field.unit === 'px' ? 'px' : ''));
+    }
+    if (overrides.titleAlign) {
+      const aligns = { left: 'flex-start', center: 'center', right: 'flex-end' };
+      target.style.setProperty('--ofd-inline-title-justify', aligns[overrides.titleAlign]);
+    } else target.style.removeProperty('--ofd-inline-title-justify');
+  }
+
+  function defaults(target) {
+    const values = {};
+    // Resolve the theme's calc() expressions against the same base as the preview.
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;';
+    target.append(probe);
+    try {
+      const computed = getComputedStyle(target);
+      for (const field of fields) {
+        if (field.unit === 'px') {
+          probe.style.marginLeft = 'var(' + field.token + ')';
+          values[field.key] = parseFloat(getComputedStyle(probe).marginLeft);
+        } else {
+          const value = computed.getPropertyValue(field.token).trim().replace(/\s+/g, ' ');
+          values[field.key] = field.type === 'number' ? Number(value) : value;
+        }
+      }
+    } finally {
+      probe.remove();
+    }
+    return values;
+  }
+
+  return { fields, validate, read, update, reset, apply, defaults, storageKeys };
+})();

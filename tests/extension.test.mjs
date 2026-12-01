@@ -22,7 +22,7 @@ before(async () => {
     ],
   });
   context.setDefaultTimeout(5000);
-  await context.route('**/*', route => route.abort());
+  await context.route(/^https?:\/\//, route => route.abort());
 });
 
 after(async () => {
@@ -112,9 +112,9 @@ test('formats the document and leaves application chrome untouched', async t => 
   );
   assert.equal(
     (await styles(page, '#cell .ace-line', ['font-size']))['font-size'],
-    '13.328px',
+    '14.161px',
   );
-  assert.equal((await styles(page, '#divider hr', ['border-top-width']))['border-top-width'], '1px');
+  assert.equal((await styles(page, '#divider hr', ['border-top-width']))['border-top-width'], '2px');
 
   for (const selector of ['#app-header', '#app-tool', '#comments']) {
     assert.deepEqual(
@@ -269,6 +269,101 @@ test('styles the reading canvas, title icon and callout across hydration', async
     await page.locator('#callout .callout-block').evaluate(block => block.style.backgroundColor),
     'rgb(255, 245, 235)',
   );
+});
+
+test('saves reading settings, updates open documents and restores defaults', async t => {
+  const documentPage = await openFixture(t, `${feishu}/docx/synthetic-settings`);
+  const titlePage = await openFixture(t, `${feishu}/docx/synthetic-settings-title`, hydrationFixture);
+  await documentPage.locator(rootSelector).waitFor();
+  await titlePage.locator(rootSelector).waitFor();
+
+  const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
+  const options = await context.newPage();
+  t.after(() => options.close());
+  const optionsPath = await worker.evaluate(() => chrome.runtime.getManifest().options_ui.page);
+  await options.goto(new URL(optionsPath, worker.url()).href);
+  await options.locator('#controls:enabled').waitFor({ state: 'attached' });
+  const save = options.getByRole('button', { name: '保存设置' });
+  const reset = options.getByRole('button', { name: '恢复默认' });
+
+  const edits = {
+    bodySize: '20', bodyLineHeight: '1.8', lineWidth: '640',
+    h2Size: '24', titleSize: '28', tableFont: 'monospace', tableSize: '18',
+    tableLineHeight: '1.5', tablePaddingX: '16', tablePaddingY: '10',
+    tableBorderWidth: '2', tableHeaderWeight: '750', codeScale: '0.7',
+  };
+  for (const [key, value] of Object.entries(edits)) await options.locator(`#${key}`).fill(value);
+  await options.locator('#titleAlign').selectOption('center');
+  await options.locator('#tableCellAlign').selectOption('center');
+  const prose = '#paragraph .ace-line';
+  const cell = '#cell-text .text-editor';
+  await waitForStyle(options, '#preview [data-ofd-block="paragraph"]', 'font-size', '20px');
+  assert.equal((await styles(documentPage, prose, ['font-size']))['font-size'], '17px');
+
+  await save.click();
+  await options.getByRole('status').getByText('设置已保存').waitFor();
+  await waitForStyle(documentPage, prose, 'font-size', '20px');
+  assert.equal((await styles(documentPage, prose, ['line-height']))['line-height'], '36px');
+  assert.equal((await styles(documentPage, '#paragraph', ['width'])).width, '640px');
+  assert.equal((await styles(documentPage, '#native-table', ['width'])).width, '850px');
+  assert.equal((await styles(documentPage, '#code .code-line-wrapper', ['font-size']))['font-size'], '14px');
+  await waitForStyle(titlePage, '#title', 'justify-content', 'center');
+  const iconGroupSkew = await titlePage.locator('#title').evaluate(title => {
+    const outer = title.getBoundingClientRect();
+    const icon = title.querySelector('.page-block-title-icon').getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(title.querySelector('.ace-line'));
+    return Math.abs((icon.left - outer.left) - (outer.right - range.getBoundingClientRect().right));
+  });
+  assert.ok(iconGroupSkew <= 1, `title group was off center by ${iconGroupSkew / 2}px`);
+  assert.equal((await styles(titlePage, '#title .ace-line', ['font-size']))['font-size'], '28px');
+
+  await waitForStyle(documentPage, cell, 'line-height', '27px');
+  assert.deepEqual(await styles(documentPage, cell, ['font-family', 'font-size', 'text-align']), {
+    'font-family': 'monospace', 'font-size': '18px', 'text-align': 'center',
+  });
+  assert.deepEqual(
+    await styles(documentPage, '#cell', ['padding-top', 'padding-left', 'border-right-width']),
+    { 'padding-top': '10px', 'padding-left': '16px', 'border-right-width': '2px' },
+  );
+  assert.equal((await styles(documentPage, '#cell-alt-text .text-editor', ['text-align']))['text-align'], 'right');
+  assert.equal((await styles(documentPage, '#cell-alt', ['vertical-align']))['vertical-align'], 'middle');
+  assert.equal((await styles(documentPage, '#table-heading .ace-line', ['font-size']))['font-size'], '24px');
+  assert.equal(await documentPage.locator('#table-link').getAttribute('href'), '/docx/synthetic-link');
+  assert.deepEqual(await styles(documentPage, '#table-control', ['font-size', 'color']), {
+    'font-size': '12px', color: 'rgb(9, 41, 87)',
+  });
+
+  assert.equal(await documentPage.locator('#column-heading').getAttribute('data-ofd-block'), 'cell');
+  await documentPage.locator('#native-table').evaluate(table => table.classList.add('header-row'));
+  await documentPage.locator('#column-heading[data-ofd-block="header-cell"]').waitFor();
+  const header = '#column-heading-text .text-editor';
+  assert.equal((await styles(documentPage, header, ['font-weight']))['font-weight'], '750');
+  assert.equal((await styles(documentPage, cell, ['font-weight']))['font-weight'], '400');
+
+  await options.reload();
+  await options.locator('#controls:enabled').waitFor({ state: 'attached' });
+  for (const [key, value] of Object.entries(edits)) {
+    assert.equal(await options.locator(`#${key}`).inputValue(), value);
+  }
+  assert.equal(await options.locator('#titleAlign').inputValue(), 'center');
+  await documentPage.reload();
+  await waitForStyle(documentPage, prose, 'font-size', '20px');
+  await waitForStyle(documentPage, cell, 'line-height', '27px');
+
+  await options.locator('#bodySize').fill('999');
+  await options.locator('#tableSize').fill('22');
+  await save.click();
+  await options.getByRole('status').getByText('请检查标出的字段。').waitFor();
+  assert.equal((await styles(documentPage, prose, ['font-size']))['font-size'], '20px');
+  assert.equal((await styles(documentPage, cell, ['font-size']))['font-size'], '18px');
+
+  await reset.click();
+  await options.getByRole('status').getByText('已恢复默认').waitFor();
+  assert.equal(await options.locator('#bodySize').inputValue(), '');
+  await waitForStyle(documentPage, prose, 'font-size', '17px');
+  await waitForStyle(documentPage, cell, 'font-size', '14.161px');
+  await waitForStyle(titlePage, '#title', 'justify-content', 'flex-end');
 });
 
 test('does not style lookalike DOM outside supported routes or documents', async t => {

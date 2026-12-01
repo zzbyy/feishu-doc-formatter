@@ -155,7 +155,7 @@
 
 [data-ofd-root] [data-ofd-block="title"]:has(> :is(.page-block-title-icon, .custom-icon)) {
   align-items: center;
-  justify-content: flex-end !important;
+  justify-content: var(--ofd-inline-title-justify, flex-end) !important;
 }
 
 [data-ofd-root] [data-ofd-block="title"] > :is(.page-block-title-icon, .custom-icon) {
@@ -298,35 +298,86 @@
 }
 
 [data-ofd-root] [data-ofd-block="table"] {
+  --ofd-table-stroke: var(--ofd-table-border-width, 1px) solid
+    var(--ofd-table-border-color, var(--ofd-background-modifier-border));
+  --ofd-table-body-surface: var(--ofd-table-body-background, var(--ofd-background-primary));
+}
+
+[data-ofd-root] [data-ofd-block="table"] :is(table, .docx-table-inner-wrapper) {
   border-color: var(--ofd-table-border-color, var(--ofd-background-modifier-border));
+  border-radius: var(--ofd-table-border-radius, 0);
+}
+
+[data-ofd-root] [data-ofd-block="table"] table {
+  border-spacing: var(--ofd-table-border-spacing, 0);
 }
 
 [data-ofd-root] [data-ofd-block="table"] :is([data-ofd-block="cell"], [data-ofd-block="header-cell"]) {
-  border-color: var(--ofd-table-border-color, var(--ofd-background-modifier-border));
+  --ofd-table-cell-color: var(--ofd-table-text-color, var(--ofd-text-normal, inherit));
+  --ofd-table-cell-weight: var(--ofd-table-text-weight, 400);
+  padding-block: var(--ofd-table-cell-padding-block, var(--ofd-table-cell-padding, 8px)) !important;
+  padding-inline: var(--ofd-table-cell-padding-inline, var(--ofd-table-cell-padding, 8px)) !important;
+  border-inline-end: var(--ofd-table-stroke);
+  border-block-end: var(--ofd-table-stroke);
 }
 
-[data-ofd-root] [data-ofd-block="table"] :is([data-ofd-block="cell"], [data-ofd-block="header-cell"])
-  :is([data-ofd-block="paragraph"], [data-ofd-text]) {
-  --ofd-block-size: var(--ofd-table-text-size, var(--ofd-font-text-size, inherit));
-  --ofd-block-color: var(--ofd-table-text-color, var(--ofd-text-normal, inherit));
-  --ofd-block-height: var(--ofd-table-line-height, var(--ofd-line-height-normal, inherit));
+[data-ofd-root] [data-ofd-block="table"] :is([data-ofd-block="cell"], [data-ofd-block="header-cell"]):is(
+  :not([style*="vertical-align"]), [style*="vertical-align: top"], [style*="vertical-align:top"]
+) {
+  vertical-align: var(--ofd-table-cell-vertical-align, top) !important;
 }
 
 [data-ofd-root] [data-ofd-block="table"] [data-ofd-block="cell"] {
-  background-color: var(--ofd-background-primary);
+  background-color: var(--ofd-table-body-surface);
 }
 
-[data-ofd-root] [data-ofd-block="table"] tr:nth-child(even) > [data-ofd-block="cell"] {
-  background-color: var(--ofd-table-row-alt-background, var(--ofd-background-primary));
+[data-ofd-root] [data-ofd-block="table"] tr:nth-child(odd) > [data-ofd-block="cell"] {
+  background-color: var(--ofd-table-row-alt-background, var(--ofd-table-body-surface));
 }
 
 [data-ofd-root] [data-ofd-block="table"] [data-ofd-block="header-cell"] {
-  background-color: var(--ofd-table-header-background, var(--ofd-background-secondary));
+  --ofd-table-stroke: var(--ofd-table-border-width, 1px) solid
+    var(--ofd-table-header-border-color, var(--ofd-table-border-color, var(--ofd-background-modifier-border)));
+  --ofd-table-cell-color: var(--ofd-table-header-color, var(--ofd-table-text-color, var(--ofd-text-normal, inherit)));
+  --ofd-table-cell-weight: var(--ofd-table-header-weight, 600);
+  background-color: var(--ofd-table-header-background, transparent) !important;
 }
 
-[data-ofd-root] [data-ofd-block="table"] [data-ofd-block="header-cell"]
-  :is([data-ofd-block="paragraph"], [data-ofd-text]) {
-  --ofd-block-color: var(--ofd-table-header-color, var(--ofd-table-text-color, var(--ofd-text-normal, inherit)));
+/* The sticky row needs an opaque layer even when its header cells are transparent. */
+[data-ofd-root] [data-ofd-block="table"] .sticky-row-wrapper {
+  background-color: var(--ofd-background-primary);
+}
+
+[data-ofd-root] [data-ofd-block="table"] .sticky-row-wrapper [data-ofd-block="header-cell"] {
+  border-block-start: var(--ofd-table-stroke);
+}
+
+[data-ofd-root] [data-ofd-block="table"] table.table:not(.header-row) .first-row
+  > :is([data-ofd-block="cell"], [data-ofd-block="header-cell"]):not(.should-hide-border-top) {
+  border-block-start: var(--ofd-table-stroke);
+}
+
+[data-ofd-root] [data-ofd-block="table"] :is([data-ofd-block="cell"], [data-ofd-block="header-cell"])
+  [data-ofd-text]:not([data-ofd-block^="heading-"] *) {
+  --ofd-block-font: var(--ofd-table-font, var(--ofd-font-text, inherit));
+  --ofd-block-size: var(--ofd-table-text-size, var(--ofd-font-text-size, inherit));
+  --ofd-block-color: var(--ofd-table-cell-color);
+  --ofd-block-height: var(--ofd-table-line-height, var(--ofd-line-height-normal, inherit));
+  font-weight: var(--ofd-table-cell-weight) !important;
+  line-height: var(--ofd-block-height) !important;
+}
+
+[data-ofd-root] [data-ofd-block="table"] :is([data-ofd-block="cell"], [data-ofd-block="header-cell"])
+  [data-ofd-text]:not([data-ofd-block^="heading-"] *) .ace-line {
+  line-height: inherit !important;
+}
+
+[data-ofd-root] [data-ofd-block="table"] :is([data-ofd-block="cell"], [data-ofd-block="header-cell"])
+  [data-ofd-text]:not([data-ofd-block^="heading-"] *):is(
+    :not([style*="text-align"]), [style*="text-align: left"], [style*="text-align:left"],
+    [style*="text-align: start"], [style*="text-align:start"]
+  ) {
+  text-align: var(--ofd-table-cell-align, start) !important;
 }
 
 [data-ofd-root] [data-ofd-block="divider"] {
