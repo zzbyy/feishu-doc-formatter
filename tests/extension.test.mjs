@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { documentMarkup, fixture, hydrationFixture, paragraph } from './feishu-fixture.mjs';
+import { documentMarkup, fixture, hydrationFixture, paragraph, stickyTableMarkup } from './feishu-fixture.mjs';
 
 const extensionPath = fileURLToPath(new URL('../extension', import.meta.url));
 const feishu = 'https://tenant.feishu.cn';
@@ -37,6 +37,16 @@ async function openFixture(t, url, options) {
     body: fixture(options),
   }));
   await page.goto(url);
+  return page;
+}
+
+async function openOptions(t) {
+  const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
+  const page = await context.newPage();
+  t.after(() => page.close());
+  const optionsPath = await worker.evaluate(() => chrome.runtime.getManifest().options_ui.page);
+  await page.goto(new URL(optionsPath, worker.url()).href);
+  await page.locator('#controls:enabled').waitFor({ state: 'attached' });
   return page;
 }
 
@@ -277,12 +287,7 @@ test('saves reading settings, updates open documents and restores defaults', asy
   await documentPage.locator(rootSelector).waitFor();
   await titlePage.locator(rootSelector).waitFor();
 
-  const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
-  const options = await context.newPage();
-  t.after(() => options.close());
-  const optionsPath = await worker.evaluate(() => chrome.runtime.getManifest().options_ui.page);
-  await options.goto(new URL(optionsPath, worker.url()).href);
-  await options.locator('#controls:enabled').waitFor({ state: 'attached' });
+  const options = await openOptions(t);
   const save = options.getByRole('button', { name: '保存设置' });
   const reset = options.getByRole('button', { name: '恢复默认' });
 
@@ -364,6 +369,121 @@ test('saves reading settings, updates open documents and restores defaults', asy
   await waitForStyle(documentPage, prose, 'font-size', '17px');
   await waitForStyle(documentPage, cell, 'font-size', '14.161px');
   await waitForStyle(titlePage, '#title', 'justify-content', 'flex-end');
+});
+
+test('switches between table widths without editing author column widths', async t => {
+  const narrow = await openFixture(t, `${feishu}/docx/synthetic-table-width`);
+  const wide = await openFixture(t, `${feishu}/docx/synthetic-table-overflow`);
+  const table = '#native-table';
+  await narrow.locator(table).evaluate(table => {
+    table.style.width = '300px';
+    const columns = table.querySelectorAll('col');
+    columns[0].setAttribute('width', '100');
+    columns[1].setAttribute('width', '200');
+  });
+  await wide.locator('#table-scroll').evaluate(pane => { pane.style.width = '800px'; });
+  const wideScrollArea = '#table-scroll .content-scroller';
+  await wide.locator(wideScrollArea).evaluate(scroller => {
+    scroller.style.maxWidth = '800px';
+    scroller.style.overflowX = 'hidden';
+  });
+  await wide.locator('#column-heading').evaluate(cell => { cell.style.minWidth = '300px'; });
+  await narrow.locator(rootSelector).waitFor();
+  await wide.locator(rootSelector).waitFor();
+  const options = await openOptions(t);
+  const save = options.getByRole('button', { name: '保存设置' });
+  const widthMode = options.locator('#tableWidthMode');
+  await waitForStyle(narrow, table, 'width', '300px');
+
+  for (const [mode, width] of [['content', '800px'], ['page', '1050px'], ['custom', '240px'], ['auto', '300px']]) {
+    await widthMode.selectOption(mode);
+    if (mode === 'custom') await options.locator('#tableCustomWidth').fill('240');
+    await save.click();
+    await options.getByRole('status').getByText('设置已保存').waitFor();
+    await waitForStyle(narrow, table, 'width', width);
+    const ratio = await narrow.locator(table).evaluate(table => {
+      const cells = table.rows[0].cells;
+      return cells[0].getBoundingClientRect().width / cells[1].getBoundingClientRect().width;
+    });
+    assert.ok(Math.abs(ratio - 0.5) < 0.02, `${mode} changed the column ratio to ${ratio}`);
+    if (mode === 'content') {
+      await waitForStyle(wide, wideScrollArea, 'width', '800px');
+      const { clientWidth, scrollWidth, scrollLeft } = await wide.locator(wideScrollArea).evaluate(scroll => {
+        scroll.scrollLeft = 100;
+        return { clientWidth: scroll.clientWidth, scrollWidth: scroll.scrollWidth, scrollLeft: scroll.scrollLeft };
+      });
+      assert.equal(clientWidth, 800);
+      assert.equal(scrollWidth, 850);
+      assert.ok(scrollLeft > 0);
+    }
+    if (mode === 'custom') {
+      await options.reload();
+      await options.locator('#controls:enabled').waitFor({ state: 'attached' });
+      assert.equal(await widthMode.inputValue(), 'custom');
+      assert.equal(await options.locator('#tableCustomWidth').inputValue(), '240');
+    }
+  }
+  assert.deepEqual(
+    await narrow.locator(table).evaluate(table => ({
+      width: table.style.width,
+      columns: Array.from(table.querySelectorAll('col'), col => col.getAttribute('width')),
+    })),
+    { width: '300px', columns: ['100', '200'] },
+  );
+  await options.getByRole('button', { name: '恢复默认' }).click();
+  await options.getByRole('status').getByText('已恢复默认').waitFor();
+});
+
+test('paints only inside table grid edges and separates real header and body rows', async t => {
+  const page = await openFixture(t, `${feishu}/docx/synthetic-table-grid`);
+  await page.locator(rootSelector).waitFor();
+  await page.locator('#body').evaluate((body, markup) => {
+    body.insertAdjacentHTML('beforeend', markup);
+  }, stickyTableMarkup);
+  await page.locator('#sticky-start[data-ofd-block="header-cell"]').waitFor();
+
+  const border = async (selector, edge) => (await styles(page, selector, [`border-${edge}-width`]))[`border-${edge}-width`];
+  const edgeColor = async (selector, edge) => (await styles(page, selector, [`border-${edge}-color`]))[`border-${edge}-color`];
+  const table = page.locator('#native-table');
+  const firstCell = '#column-heading';
+  assert.equal(await border('#table-frame', 'top'), '0px');
+  assert.equal(await border(firstCell, 'top'), '0px');
+  assert.equal(await border(firstCell, 'left'), '0px');
+  assert.equal(await border('#other-heading', 'right'), '0px');
+  assert.equal(await border('#cell', 'bottom'), '0px');
+  assert.equal(await border(firstCell, 'right'), '1px');
+  assert.equal(await border(firstCell, 'bottom'), '1px');
+  assert.equal((await styles(page, firstCell, ['box-shadow']))['box-shadow'], 'none');
+  await page.locator(firstCell).evaluate(cell => cell.classList.add('selected'));
+  assert.match((await styles(page, firstCell, ['box-shadow']))['box-shadow'], /rgb\(40, 90, 160\)/);
+  const gridColor = await edgeColor(firstCell, 'bottom');
+
+  await table.evaluate(table => table.classList.add('header-column'));
+  await page.locator('#column-heading[data-ofd-block="header-cell"]').waitFor();
+  assert.equal(await edgeColor(firstCell, 'bottom'), gridColor);
+  await table.evaluate(table => table.classList.replace('header-column', 'header-row'));
+  await page.locator('#other-heading[data-ofd-block="header-cell"]').waitFor();
+  const separatorColor = await edgeColor(firstCell, 'bottom');
+  assert.notEqual(separatorColor, gridColor);
+  assert.equal(await edgeColor('#sticky-start', 'bottom'), separatorColor);
+  assert.equal(await border('#sticky-start', 'top'), '0px');
+
+  const options = await openOptions(t);
+  await options.locator('#tableBorderWidth').fill('0');
+  const previewHeader = '#preview th:first-child';
+  await waitForStyle(options, previewHeader, 'border-right-width', '0px');
+  assert.ok(parseFloat((await styles(options, previewHeader, ['border-bottom-width']))['border-bottom-width']) > 0);
+  await options.getByRole('button', { name: '保存设置' }).click();
+  await options.getByRole('status').getByText('设置已保存').waitFor();
+  await waitForStyle(page, firstCell, 'border-right-width', '0px');
+  assert.ok(parseFloat(await border(firstCell, 'bottom')) > 0);
+  assert.ok(parseFloat(await border('#sticky-start', 'bottom')) > 0);
+  await table.evaluate(table => table.rows[1].remove());
+  await waitForStyle(page, firstCell, 'border-bottom-width', '0px');
+  await page.locator('#sticky-body-start').evaluate(cell => cell.parentElement.remove());
+  await waitForStyle(page, '#sticky-start', 'border-bottom-width', '0px');
+  await options.getByRole('button', { name: '恢复默认' }).click();
+  await options.getByRole('status').getByText('已恢复默认').waitFor();
 });
 
 test('does not style lookalike DOM outside supported routes or documents', async t => {

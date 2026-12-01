@@ -112,7 +112,7 @@ function readDraft() {
 
   for (const field of settings.fields) {
     const input = inputs.get(field.key);
-    if (!input.validity.valid) continue;
+    if (input.disabled || !input.validity.valid) continue;
     const text = input.value.trim();
     const value = text === "" ? null : field.type === "number" ? input.valueAsNumber : text;
     if (value === (saved[field.key] ?? null)) continue;
@@ -133,7 +133,7 @@ function setStatus(message = "", state = "") {
 }
 
 function updateButtons() {
-  const invalid = [...inputs.values()].some((input) => !input.validity.valid);
+  const invalid = [...inputs.values()].some((input) => !input.disabled && !input.validity.valid);
   const changed = Object.keys(readDraft().changes).length > 0;
   controls.disabled = busy || !loaded;
   resetButton.disabled = busy || !loaded;
@@ -143,7 +143,9 @@ function updateButtons() {
 
 function updatePreview(overrides) {
   settings.apply(preview, overrides);
+  document.dispatchEvent(new Event("ofd-table-layout-change"));
   const defaults = settings.defaults(preview);
+  inputs.get("tableCustomWidth").disabled = defaults.tableWidthMode !== "custom";
 
   for (const field of settings.fields) {
     if (Object.hasOwn(overrides, field.key)) continue;
@@ -199,7 +201,7 @@ function refreshDraft(event) {
     }
   }
   const { changes, overrides } = readDraft();
-  const invalid = [...inputs.values()].some((input) => !input.validity.valid);
+  const invalid = [...inputs.values()].some((input) => !input.disabled && !input.validity.valid);
   setStatus(Object.keys(changes).length || invalid ? "有未保存的修改" : "");
   updatePreview(overrides);
   updateButtons();

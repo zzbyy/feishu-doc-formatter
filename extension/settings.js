@@ -39,6 +39,11 @@ const OFDSettings = (() => {
   numeric('titleMargin', '分隔线下方间距', 'inline-title-margin-bottom', 'px', 0, 160);
 
   group = '表格';
+  select('tableWidthMode', '整表宽度', 'table-mode', [
+    ['auto', '按表格自身宽度居中'], ['content', '与正文同宽'],
+    ['page', '铺满阅读区'], ['custom', '指定宽度'],
+  ]);
+  numeric('tableCustomWidth', '自定义表宽', 'table-custom-width', 'px', 120, 4000);
   font('tableFont', '表格字体', 'table-font');
   numeric('tableSize', '表格字号', 'table-text-size', 'px', 8, 64);
   numeric('tableLineHeight', '表格行高', 'table-line-height', '倍', 0.8, 4);

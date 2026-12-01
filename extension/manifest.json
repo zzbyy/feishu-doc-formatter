@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "minimum_chrome_version": "123",
   "name": "飞书文档 · Obsidian 阅读样式",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "打开飞书文档时，在本机应用可配置的 Obsidian Baseline 阅读样式。",
   "permissions": ["storage"],
   "options_ui": { "page": "options.html", "open_in_tab": true },
@@ -17,8 +17,8 @@
   "content_scripts": [
     {
       "matches": ["https://*.feishu.cn/*", "https://*.larksuite.com/*"],
-      "css": ["theme.css", "reader.css"],
-      "js": ["settings.js", "apply-settings.js", "fonts.js", "content.js"],
+      "css": ["theme.css", "reader.css", "table-layout.css"],
+      "js": ["settings.js", "apply-settings.js", "fonts.js", "content.js", "table-layout.js"],
       "run_at": "document_idle"
     }
   ]

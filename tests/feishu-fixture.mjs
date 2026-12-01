@@ -16,6 +16,38 @@ function tableCell(id, content, attributes = '') {
   return `<td id="${id}" class="table-cell-block" data-block-type="table_cell" data-block-id="${id}" data-record-id="record-${id}" ${attributes}>${content}</td>`;
 }
 
+const authoredColumns = '<colgroup><col width="300"><col width="550"></colgroup>';
+
+function tablePane(content, id = '') {
+  return `<div ${id && `id="${id}"`} class="scrollable-wrapper">
+    <div class="scrollable-container">
+      <div class="scrollable-item">${content}</div>
+    </div>
+  </div>`;
+}
+
+export const stickyTableMarkup = block('table', tablePane(`
+  <div class="docx-table-inner-wrapper">
+    <table class="sticky-row-wrapper" style="width: 850px">
+      ${authoredColumns}
+      <tbody><tr class="sticky-row first-row" data-index="0">
+        ${tableCell('sticky-start', paragraph('sticky-start-text', 'Sticky label'))}
+        ${tableCell('sticky-end', paragraph('sticky-end-text', 'Sticky status'))}
+      </tr></tbody>
+    </table>
+    <div class="content-scroller" style="margin-top:-41px">
+      <div class="table-scrollable-content"><div class="table-content-padding">
+        <table class="table header-row" style="width: 850px; padding-top: 41px">
+          ${authoredColumns}
+          <tbody><tr class="docx-table-tr should-hide-border-top" data-index="1">
+            ${tableCell('sticky-body-start', paragraph('sticky-body-text', 'A status entry'))}
+            ${tableCell('sticky-body-end', paragraph('sticky-body-status', 'Pending'))}
+          </tr></tbody>
+        </table>
+      </div></div>
+    </div>
+  </div>`), 'sticky-table');
+
 export const documentMarkup = `
   <section class="docx-page-block" data-block-type="page">
     <div id="page" class="page-block root-block" data-slate-editor="true" data-content-editable-root="true" contenteditable="true" spellcheck="false">
@@ -42,21 +74,28 @@ export const documentMarkup = `
         </div>`)}
         ${block('table', `
           <div role="toolbar" contenteditable="false"><button id="table-control">Insert row</button></div>
-          <div class="docx-table-inner-wrapper">
-            <table id="native-table" class="table">
-              <tbody>
-                <tr class="first-row">
-                  ${tableCell('column-heading', paragraph('column-heading-text', 'Column title'))}
-                  ${tableCell('other-heading', paragraph('other-heading-text', 'Another title'))}
-                </tr>
-                <tr>
-                  ${tableCell('cell', paragraph('cell-text', 'A table cell'))}
-                  ${tableCell('cell-alt', paragraph('cell-alt-text', 'See <a id="table-link" data-link-node href="/docx/synthetic-link">details</a>', 'style="text-align: right"') +
-                    block('heading2', zone('A nested heading'), 'table-heading'), 'style="vertical-align: middle"')}
-                </tr>
-              </tbody>
-            </table>
-          </div>`)}
+          ${tablePane(`<div id="table-frame" class="docx-table-inner-wrapper">
+            <div class="content-scroller">
+              <div class="table-scrollable-content">
+                <div class="table-content-padding">
+                  <table id="native-table" class="table" style="width: 850px">
+                    ${authoredColumns}
+                    <tbody>
+                      <tr class="first-row" data-index="0">
+                        ${tableCell('column-heading', paragraph('column-heading-text', 'Column title'))}
+                        ${tableCell('other-heading', paragraph('other-heading-text', 'Another title'))}
+                      </tr>
+                      <tr data-index="1">
+                        ${tableCell('cell', paragraph('cell-text', 'A table cell'))}
+                        ${tableCell('cell-alt', paragraph('cell-alt-text', 'See <a id="table-link" data-link-node href="/docx/synthetic-link">details</a>', 'style="text-align: right"') +
+                          block('heading2', zone('A nested heading'), 'table-heading'), 'style="vertical-align: middle"')}
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>`, 'table-scroll')}`)}
         ${block('divider', '<hr>')}
         ${paragraph('inline', 'See <a id="inline-link" data-link-node href="/docx/another-synthetic-document">another page</a> or use <code id="inline-code">sample</code>.')}
         ${paragraph('input', 'Editable text')}
@@ -112,7 +151,13 @@ export function fixture({
         .ccm-scope .docx-table-block .text-block .text-editor { line-height: var(--table-cell-text-line-height) !important; }
         .docx-table-block { --table-cell-text-line-height: 23px; }
         #table-control { font: 12px sans-serif; color: rgb(9, 41, 87); }
-        #native-table { width: 850px; }
+        .docx-table-inner-wrapper { border: 1px solid rgb(211, 221, 231); }
+        .scrollable-wrapper { overflow-x: auto; }
+        .scrollable-container { display: flex; }
+        .scrollable-item { flex: none; }
+        .docx-table-inner-wrapper table { table-layout: fixed; }
+        .table-cell-block:first-child { box-shadow: inset 1px 0 rgb(211, 221, 231); }
+        .table-cell-block.selected { box-shadow: inset 2px 0 rgb(40, 90, 160); }
         .editor-kit-code-block, .code-block-line { background-color: rgb(235, 242, 248); }
         .code-line-wrapper { font: 14px / 18px monospace; }
         .code-hljs-number { color: rgb(122, 62, 157); }

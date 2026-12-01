@@ -310,23 +310,9 @@ button:disabled {
   overflow: auto;
 }
 
-.preview-table .docx-table-inner-wrapper {
-  overflow: auto;
-  border: var(--ofd-table-stroke);
-}
-
-.preview-table table {
-  inline-size: 100%;
-  border-collapse: separate;
-}
-
-#preview .preview-table :is(td, th):last-child {
-  border-inline-end: 0;
-}
-
-#preview .preview-table tbody tr:last-child > td {
-  border-block-end: 0;
-}
+/* Document and preview tables share border and sizing rules. */
+.preview-table .docx-table-inner-wrapper { overflow-x: auto; }
+.preview-table table { border-collapse: separate; }
 
 .heading-preview {
   color: var(--ofd-text-muted);

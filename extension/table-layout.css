@@ -1,0 +1,8 @@
+[data-ofd-root] [data-ofd-table-layout="simple"]:not(:has(.docx-table-inner-wrapper)),
+[data-ofd-root] [data-ofd-table-layout="simple"] .docx-table-inner-wrapper {
+  overflow-x: auto;
+}
+
+[data-ofd-root] [data-ofd-table-layout="simple"] table[data-ofd-table-body] {
+  margin-inline: auto;
+}

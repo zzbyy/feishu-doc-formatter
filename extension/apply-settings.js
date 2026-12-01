@@ -15,6 +15,7 @@
     } else if (document.adoptedStyleSheets.includes(sheet)) {
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter(item => item !== sheet);
     }
+    document.dispatchEvent(new Event('ofd-table-layout-change'));
   }
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && OFDSettings.storageKeys.some(key => key in changes)) refresh();

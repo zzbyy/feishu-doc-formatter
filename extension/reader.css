@@ -300,11 +300,13 @@
 [data-ofd-root] [data-ofd-block="table"] {
   --ofd-table-stroke: var(--ofd-table-border-width, 1px) solid
     var(--ofd-table-border-color, var(--ofd-background-modifier-border));
+  --ofd-table-header-rule: max(1px, var(--ofd-table-border-width, 1px)) solid
+    color-mix(in srgb, var(--ofd-text-muted) 80%, var(--ofd-background-primary));
   --ofd-table-body-surface: var(--ofd-table-body-background, var(--ofd-background-primary));
 }
 
 [data-ofd-root] [data-ofd-block="table"] :is(table, .docx-table-inner-wrapper) {
-  border-color: var(--ofd-table-border-color, var(--ofd-background-modifier-border));
+  border: 0;
   border-radius: var(--ofd-table-border-radius, 0);
 }
 
@@ -317,8 +319,35 @@
   --ofd-table-cell-weight: var(--ofd-table-text-weight, 400);
   padding-block: var(--ofd-table-cell-padding-block, var(--ofd-table-cell-padding, 8px)) !important;
   padding-inline: var(--ofd-table-cell-padding-inline, var(--ofd-table-cell-padding, 8px)) !important;
+}
+
+[data-ofd-root] [data-ofd-block="table"] [data-ofd-table-edges] {
+  border: 0;
+}
+
+[data-ofd-root] [data-ofd-block="table"] [data-ofd-table-edges~="inline-end"] {
   border-inline-end: var(--ofd-table-stroke);
+}
+
+[data-ofd-root] [data-ofd-block="table"] [data-ofd-table-edges~="block-end"] {
   border-block-end: var(--ofd-table-stroke);
+}
+
+[data-ofd-root] [data-ofd-block="table"] [data-ofd-table-edges~="header-end"] {
+  border-block-end: var(--ofd-table-header-rule);
+}
+
+/* Feishu uses an inset shadow for the first cell's outside edge. Keep selection outlines. */
+[data-ofd-root] [data-ofd-block="table"] .table-cell-block[data-ofd-table-edges]:first-child:not(
+  .selected, .vc-hover, :focus-visible, :is(.table.selected, .table-selected, .table-selected-from-equal, .sync-selected) *
+) {
+  box-shadow: none;
+}
+
+[data-ofd-root] [data-ofd-block="table"] .scrollable-wrapper :is(.left-shadow, .right-shadow):not(
+  :is(.table-selected, .table-selected-from-equal, .sync-selected) *
+) {
+  border-inline-width: 0;
 }
 
 [data-ofd-root] [data-ofd-block="table"] :is([data-ofd-block="cell"], [data-ofd-block="header-cell"]):is(
@@ -336,8 +365,6 @@
 }
 
 [data-ofd-root] [data-ofd-block="table"] [data-ofd-block="header-cell"] {
-  --ofd-table-stroke: var(--ofd-table-border-width, 1px) solid
-    var(--ofd-table-header-border-color, var(--ofd-table-border-color, var(--ofd-background-modifier-border)));
   --ofd-table-cell-color: var(--ofd-table-header-color, var(--ofd-table-text-color, var(--ofd-text-normal, inherit)));
   --ofd-table-cell-weight: var(--ofd-table-header-weight, 600);
   background-color: var(--ofd-table-header-background, transparent) !important;
@@ -346,15 +373,6 @@
 /* The sticky row needs an opaque layer even when its header cells are transparent. */
 [data-ofd-root] [data-ofd-block="table"] .sticky-row-wrapper {
   background-color: var(--ofd-background-primary);
-}
-
-[data-ofd-root] [data-ofd-block="table"] .sticky-row-wrapper [data-ofd-block="header-cell"] {
-  border-block-start: var(--ofd-table-stroke);
-}
-
-[data-ofd-root] [data-ofd-block="table"] table.table:not(.header-row) .first-row
-  > :is([data-ofd-block="cell"], [data-ofd-block="header-cell"]):not(.should-hide-border-top) {
-  border-block-start: var(--ofd-table-stroke);
 }
 
 [data-ofd-root] [data-ofd-block="table"] :is([data-ofd-block="cell"], [data-ofd-block="header-cell"])
