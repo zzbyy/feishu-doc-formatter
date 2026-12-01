@@ -1,0 +1,346 @@
+.page-main:has(.page-block.root-block[data-ofd-root]),
+[data-ofd-root] {
+  background-color: var(--ofd-background-primary) !important;
+}
+
+/* Keep the native page width available to tables, images, and block controls. */
+[data-ofd-root] [data-ofd-top-level]:is(
+  [data-ofd-block="paragraph"], [data-ofd-block^="heading-"],
+  [data-ofd-block="bullet-list"], [data-ofd-block="ordered-list"], [data-ofd-block="todo"],
+  [data-ofd-block="quote"], [data-ofd-block="code"], [data-ofd-block="divider"]
+) {
+  max-inline-size: var(--ofd-line-width, 100%);
+}
+
+[data-ofd-root] :is(
+  [data-ofd-block="paragraph"], [data-ofd-block="bullet-list"],
+  [data-ofd-block="ordered-list"], [data-ofd-block="todo"], [data-ofd-block="quote"],
+  [data-ofd-block="callout"], [data-ofd-block="cell"], [data-ofd-block="header-cell"]
+) {
+  --ofd-block-font: var(--ofd-font-text, inherit);
+  --ofd-block-color: var(--ofd-text-normal, inherit);
+  --ofd-block-size: var(--ofd-font-text-size, inherit);
+  --ofd-block-height: var(--ofd-line-height-normal, inherit);
+}
+
+[data-ofd-root] [data-ofd-block="title"] {
+  --ofd-block-font: var(--ofd-inline-title-font, var(--ofd-font-text, inherit));
+  --ofd-block-color: var(--ofd-inline-title-color, var(--ofd-text-normal, inherit));
+  --ofd-block-size: var(--ofd-inline-title-size, var(--ofd-h1-size, inherit));
+  --ofd-block-height: var(--ofd-inline-title-line-height, var(--ofd-h1-line-height, inherit));
+  --ofd-block-weight: var(--ofd-inline-title-weight, var(--ofd-h1-weight, 700));
+  margin-block-end: var(--ofd-inline-title-margin-bottom, 0);
+  padding-block-end: var(--ofd-inline-title-padding-bottom, 0);
+  border-block-end: var(--ofd-inline-title-border-width, 0) solid var(--ofd-background-modifier-border);
+}
+
+[data-ofd-root] [data-ofd-block="heading-1"] {
+  --ofd-block-font: var(--ofd-h1-font, var(--ofd-font-text, inherit));
+  --ofd-block-color: var(--ofd-h1-color, var(--ofd-text-normal, inherit));
+  --ofd-block-size: var(--ofd-h1-size, inherit);
+  --ofd-block-height: var(--ofd-h1-line-height, var(--ofd-line-height-normal, inherit));
+  --ofd-block-weight: var(--ofd-h1-weight, 700);
+  --ofd-block-variant: var(--ofd-h1-variant, normal);
+  --ofd-block-letter-spacing: var(--ofd-h1-letter-spacing, normal);
+  padding-block-end: var(--ofd-h1-padding-bottom, 0);
+  border-block-end: var(--ofd-h1-border-width, 0) solid var(--ofd-background-modifier-border);
+}
+
+[data-ofd-root] [data-ofd-block="heading-2"] {
+  --ofd-block-font: var(--ofd-h2-font, var(--ofd-font-text, inherit));
+  --ofd-block-color: var(--ofd-h2-color, var(--ofd-text-normal, inherit));
+  --ofd-block-size: var(--ofd-h2-size, inherit);
+  --ofd-block-height: var(--ofd-h2-line-height, var(--ofd-line-height-normal, inherit));
+  --ofd-block-weight: var(--ofd-h2-weight, 700);
+  --ofd-block-variant: var(--ofd-h2-variant, normal);
+  --ofd-block-letter-spacing: var(--ofd-h2-letter-spacing, normal);
+}
+
+[data-ofd-root] [data-ofd-block="heading-3"] {
+  --ofd-block-font: var(--ofd-h3-font, var(--ofd-font-text, inherit));
+  --ofd-block-color: var(--ofd-h3-color, var(--ofd-text-normal, inherit));
+  --ofd-block-size: var(--ofd-h3-size, inherit);
+  --ofd-block-height: var(--ofd-h3-line-height, var(--ofd-line-height-normal, inherit));
+  --ofd-block-weight: var(--ofd-h3-weight, 700);
+  --ofd-block-variant: var(--ofd-h3-variant, normal);
+  --ofd-block-letter-spacing: var(--ofd-h3-letter-spacing, normal);
+}
+
+[data-ofd-root] [data-ofd-block="heading-4"] {
+  --ofd-block-font: var(--ofd-h4-font, var(--ofd-font-text, inherit));
+  --ofd-block-color: var(--ofd-h4-color, var(--ofd-text-normal, inherit));
+  --ofd-block-size: var(--ofd-h4-size, inherit);
+  --ofd-block-height: var(--ofd-h4-line-height, var(--ofd-line-height-normal, inherit));
+  --ofd-block-weight: var(--ofd-h4-weight, 700);
+  --ofd-block-variant: var(--ofd-h4-variant, normal);
+  --ofd-block-letter-spacing: var(--ofd-h4-letter-spacing, normal);
+}
+
+[data-ofd-root] [data-ofd-block="heading-5"] {
+  --ofd-block-font: var(--ofd-h5-font, var(--ofd-font-text, inherit));
+  --ofd-block-color: var(--ofd-h5-color, var(--ofd-text-normal, inherit));
+  --ofd-block-size: var(--ofd-h5-size, inherit);
+  --ofd-block-height: var(--ofd-h5-line-height, var(--ofd-line-height-normal, inherit));
+  --ofd-block-weight: var(--ofd-h5-weight, 700);
+  --ofd-block-variant: var(--ofd-h5-variant, normal);
+  --ofd-block-letter-spacing: var(--ofd-h5-letter-spacing, normal);
+}
+
+[data-ofd-root] :is(
+  [data-ofd-block="heading-6"], [data-ofd-block="heading-7"],
+  [data-ofd-block="heading-8"], [data-ofd-block="heading-9"]
+) {
+  --ofd-block-font: var(--ofd-h6-font, var(--ofd-font-text, inherit));
+  --ofd-block-color: var(--ofd-h6-color, var(--ofd-text-normal, inherit));
+  --ofd-block-size: var(--ofd-h6-size, inherit);
+  --ofd-block-height: var(--ofd-h6-line-height, var(--ofd-line-height-normal, inherit));
+  --ofd-block-weight: var(--ofd-h6-weight, 700);
+  --ofd-block-variant: var(--ofd-h6-variant, normal);
+  --ofd-block-letter-spacing: var(--ofd-h6-letter-spacing, normal);
+}
+
+[data-ofd-root] [data-ofd-body] > [data-ofd-top-level] + [data-ofd-block^="heading-"],
+[data-ofd-root] [data-ofd-body] > .root-render-unit-container > .render-unit-wrapper
+  + .render-unit-wrapper > [data-ofd-top-level][data-ofd-block^="heading-"] {
+  margin-block-start: var(--ofd-heading-spacing, initial);
+}
+
+[data-ofd-root] [data-ofd-body] > [data-ofd-block^="heading-"] + [data-ofd-top-level]:not([data-ofd-block^="heading-"]),
+[data-ofd-root] [data-ofd-body] > .root-render-unit-container
+  > .render-unit-wrapper:has(> [data-ofd-block^="heading-"])
+  + .render-unit-wrapper > [data-ofd-top-level]:not([data-ofd-block^="heading-"]) {
+  margin-block-start: var(--ofd-heading-spacing, initial);
+}
+
+[data-ofd-root] [data-ofd-body] > [data-ofd-block="paragraph"] + [data-ofd-block="paragraph"],
+[data-ofd-root] [data-ofd-body] > .root-render-unit-container
+  > .render-unit-wrapper:has(> [data-ofd-block="paragraph"])
+  + .render-unit-wrapper > [data-ofd-top-level][data-ofd-block="paragraph"] {
+  margin-block-start: var(--ofd-p-spacing, initial);
+}
+
+[data-ofd-root] [data-ofd-text] {
+  font-family: var(--ofd-block-font, var(--ofd-font-text, inherit)) !important;
+  font-size: var(--ofd-block-size, var(--ofd-font-text-size, inherit)) !important;
+  line-height: var(--ofd-block-height, var(--ofd-line-height-normal, inherit)) !important;
+  color: var(--ofd-block-color, var(--ofd-text-normal, inherit)) !important;
+}
+
+[data-ofd-root] [data-ofd-text] .ace-line {
+  font: inherit !important;
+  color: inherit !important;
+  letter-spacing: inherit;
+}
+
+[data-ofd-root] [data-ofd-block^="heading-"] [data-ofd-text] {
+  font-weight: var(--ofd-block-weight, inherit) !important;
+  font-variant: var(--ofd-block-variant, normal);
+  letter-spacing: var(--ofd-block-letter-spacing, normal);
+}
+
+[data-ofd-root] [data-ofd-block="title"] {
+  font-family: var(--ofd-block-font) !important;
+  font-size: var(--ofd-block-size) !important;
+  line-height: var(--ofd-block-height) !important;
+  color: var(--ofd-block-color) !important;
+  font-weight: var(--ofd-block-weight) !important;
+  text-align: var(--ofd-inline-title-align, start) !important;
+}
+
+[data-ofd-root] [data-ofd-block="title"] :is([data-ofd-text], .ace-line) {
+  font: inherit !important;
+  color: inherit !important;
+  text-align: inherit !important;
+}
+
+[data-ofd-root] [data-ofd-block="title"]:has(> :is(.page-block-title-icon, .custom-icon)) {
+  align-items: center;
+  justify-content: flex-end !important;
+}
+
+[data-ofd-root] [data-ofd-block="title"] > :is(.page-block-title-icon, .custom-icon) {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  font: inherit !important;
+}
+
+[data-ofd-root] [data-ofd-block="title"] > :is(.page-block-title-icon, .custom-icon) .gpf-biz-suite-custom-icon__icon-emoji {
+  font: inherit !important;
+}
+
+[data-ofd-root] [data-ofd-block="title"]:has(> :is(.page-block-title-icon, .custom-icon)) > [data-ofd-text] {
+  flex: 0 1 auto !important;
+  inline-size: fit-content !important;
+  min-inline-size: 4ch;
+}
+
+[data-ofd-root] .page-block-header :is(.doc-info-time-item, .doc-info-num-item, .ssr-doc-info-time-item, .ssr-doc-info-num-item) {
+  color: var(--ofd-text-muted) !important;
+}
+
+[data-ofd-root] [data-ofd-text] :is(strong, b) {
+  color: var(--ofd-bold-color, inherit);
+  font-weight: var(--ofd-bold-weight, bolder);
+}
+
+[data-ofd-root] [data-ofd-text] span:is([style*="font-weight: bold"], [style*="font-weight:bold"]) {
+  font-weight: var(--ofd-bold-weight, bolder) !important;
+}
+
+[data-ofd-root] [data-ofd-text] :is(em, i) {
+  color: var(--ofd-italic-color, inherit);
+}
+
+[data-ofd-root] [data-ofd-text] mark {
+  color: var(--ofd-text-highlight, inherit);
+  background-color: var(--ofd-text-highlight-bg, transparent);
+}
+
+[data-ofd-root] [data-ofd-list-marker] {
+  color: var(--ofd-list-marker-color, var(--ofd-text-muted, inherit));
+}
+
+[data-ofd-root] :is([data-ofd-block="bullet-list"], [data-ofd-block="ordered-list"]) .list-wrapper {
+  padding-block: var(--ofd-list-spacing, initial);
+}
+
+[data-ofd-root] [data-ofd-block="quote"]:not(:has(.quote-container-block)),
+[data-ofd-root] [data-ofd-block="quote"] .quote-container-block {
+  background-color: var(--ofd-blockquote-background-color, transparent);
+  border-inline-start: var(--ofd-blockquote-border-thickness, 2px) solid var(--ofd-blockquote-border-color, var(--ofd-text-accent));
+  padding: var(--ofd-blockquote-padding, 0 0 0 1em);
+}
+
+[data-ofd-root] [data-ofd-block="quote"] :is([data-ofd-text], [data-ofd-text] .ace-line) {
+  font-style: var(--ofd-blockquote-font-style, inherit);
+}
+
+[data-ofd-root] [data-ofd-block="callout"] .callout-block {
+  background-color: var(--ofd-background-secondary) !important;
+}
+
+[data-ofd-root] [data-ofd-block="code"] {
+  --ofd-block-font: var(--ofd-font-monospace, monospace);
+  --ofd-block-color: var(--ofd-code-normal, var(--ofd-text-normal, inherit));
+  --ofd-block-size: var(--ofd-code-size, inherit);
+  --ofd-block-height: var(--ofd-line-height-normal, inherit);
+  background-color: var(--ofd-code-background, var(--ofd-background-secondary));
+  border-color: var(--ofd-background-modifier-border);
+  border-radius: var(--ofd-code-radius, initial);
+}
+
+[data-ofd-root] [data-ofd-code-frame] {
+  background-color: var(--ofd-code-background) !important;
+  border-color: var(--ofd-background-modifier-border);
+  border-radius: var(--ofd-code-radius);
+}
+
+[data-ofd-root] [data-ofd-code-frame] .code-block-line {
+  background-color: var(--ofd-code-background) !important;
+}
+
+[data-ofd-root] :is([data-ofd-code-text], [data-ofd-code-text] .ace-line) {
+  font-family: var(--ofd-block-font) !important;
+  font-size: var(--ofd-block-size) !important;
+  line-height: var(--ofd-block-height) !important;
+  color: var(--ofd-block-color);
+}
+
+[data-ofd-root] [data-ofd-code-text] .code-line-wrapper {
+  font: inherit;
+}
+
+[data-ofd-root] [data-ofd-code-text] .code-line-wrapper[data-line-num]::before {
+  font: inherit;
+  color: var(--ofd-text-muted);
+}
+
+[data-ofd-root] [data-ofd-block="code"] pre {
+  font-family: var(--ofd-block-font);
+  font-size: var(--ofd-block-size);
+  line-height: var(--ofd-block-height);
+  color: var(--ofd-block-color);
+  padding: var(--ofd-code-block-padding, initial);
+}
+
+[data-ofd-root] :is([data-ofd-block="inline-code"], [data-ofd-text] code:not(pre code)) {
+  background-color: var(--ofd-code-background, var(--ofd-background-secondary));
+  color: var(--ofd-code-normal, inherit);
+  font-family: var(--ofd-font-monospace, monospace);
+  font-size: calc(var(--ofd-block-size, var(--ofd-font-text-size)) * var(--ofd-code-scale, 0.8));
+  border-radius: var(--ofd-code-radius, initial);
+  border: 1px solid var(--ofd-background-modifier-border, transparent);
+  padding: var(--ofd-code-inline-padding, initial);
+}
+
+[data-ofd-root] [data-ofd-block="link"]:not(.mention-doc) {
+  --ofd-current-link-color: var(--ofd-link-color, var(--ofd-text-accent, inherit));
+  --ofd-current-link-hover: var(--ofd-link-color-hover, var(--ofd-text-accent-hover, inherit));
+  --ofd-current-link-decoration: var(--ofd-link-decoration, underline);
+  color: var(--ofd-current-link-color) !important;
+  text-decoration-line: var(--ofd-current-link-decoration) !important;
+}
+
+[data-ofd-root] [data-ofd-block="link"]:not(.mention-doc):hover {
+  color: var(--ofd-current-link-hover) !important;
+}
+
+[data-ofd-root] [data-ofd-block="link"]:not(.mention-doc):is([target="_blank"], [rel~="external"]) {
+  --ofd-current-link-color: var(--ofd-link-external-color, var(--ofd-link-color, var(--ofd-text-accent, inherit)));
+  --ofd-current-link-hover: var(--ofd-link-external-color-hover, var(--ofd-link-color-hover, var(--ofd-text-accent-hover, inherit)));
+  --ofd-current-link-decoration: var(--ofd-link-external-decoration, var(--ofd-link-decoration, underline));
+}
+
+[data-ofd-root] a[data-ofd-block="link"]:not(.mention-doc) > span {
+  color: inherit !important;
+  text-decoration-line: inherit !important;
+}
+
+[data-ofd-root] [data-ofd-block="table"] {
+  border-color: var(--ofd-table-border-color, var(--ofd-background-modifier-border));
+}
+
+[data-ofd-root] [data-ofd-block="table"] :is([data-ofd-block="cell"], [data-ofd-block="header-cell"]) {
+  border-color: var(--ofd-table-border-color, var(--ofd-background-modifier-border));
+}
+
+[data-ofd-root] [data-ofd-block="table"] :is([data-ofd-block="cell"], [data-ofd-block="header-cell"])
+  :is([data-ofd-block="paragraph"], [data-ofd-text]) {
+  --ofd-block-size: var(--ofd-table-text-size, var(--ofd-font-text-size, inherit));
+  --ofd-block-color: var(--ofd-table-text-color, var(--ofd-text-normal, inherit));
+  --ofd-block-height: var(--ofd-table-line-height, var(--ofd-line-height-normal, inherit));
+}
+
+[data-ofd-root] [data-ofd-block="table"] [data-ofd-block="cell"] {
+  background-color: var(--ofd-background-primary);
+}
+
+[data-ofd-root] [data-ofd-block="table"] tr:nth-child(even) > [data-ofd-block="cell"] {
+  background-color: var(--ofd-table-row-alt-background, var(--ofd-background-primary));
+}
+
+[data-ofd-root] [data-ofd-block="table"] [data-ofd-block="header-cell"] {
+  background-color: var(--ofd-table-header-background, var(--ofd-background-secondary));
+}
+
+[data-ofd-root] [data-ofd-block="table"] [data-ofd-block="header-cell"]
+  :is([data-ofd-block="paragraph"], [data-ofd-text]) {
+  --ofd-block-color: var(--ofd-table-header-color, var(--ofd-table-text-color, var(--ofd-text-normal, inherit)));
+}
+
+[data-ofd-root] [data-ofd-block="divider"] {
+  --ofd-divider-color: var(--ofd-hr-color, var(--ofd-background-modifier-border));
+  --ofd-divider-thickness: var(--ofd-hr-thickness, 1px);
+  margin-block: var(--ofd-hr-margin, initial);
+}
+
+[data-ofd-root] :is(hr[data-ofd-block="divider"], [data-ofd-block="divider"] hr) {
+  border: 0;
+  border-block-start: var(--ofd-divider-thickness) solid var(--ofd-divider-color);
+}
+
+[data-ofd-root] [data-ofd-text]::selection,
+[data-ofd-root] [data-ofd-text] ::selection {
+  background-color: var(--ofd-selection-background);
+}
