@@ -38,12 +38,54 @@
     return null;
   }
 
+  function columnControls(id, item, slot, resizer, widths, scale) {
+    const header = '.table-header-bar--col > .table-header-bar__inner';
+    const insert = '.table-insert-bar.docx-col > .table-insert-bar-inner';
+    const headers = (item.querySelector(header) ?? slot?.querySelector(header))?.children;
+    const hotzones = (item.querySelector(insert) ?? slot?.querySelector(insert))?.children;
+    const roots = `:is([data-ofd-table-item="${id}"],[data-ofd-table-slot="${id}"])`;
+    let css = '';
+    for (const [index, width] of widths.entries()) {
+      const scaled = width * scale;
+      const delta = scaled - width;
+      if (resizer) css += `[data-ofd-table-resizer="${id}"]>:nth-child(${index + 1} of .column-resizer-item){min-width:${pixels(scaled)} !important;}`;
+
+      // Feishu includes a small overlap in header widths and subtracts the dot's own width from its margin.
+      const headerWidth = Number.parseFloat(headers?.[index]?.querySelector('.table-header')?.style.width);
+      if (Number.isFinite(headerWidth)) {
+        css += `${roots} ${header} > :nth-child(${index + 1}) > .table-header{width:${pixels(headerWidth + delta)} !important;}`;
+      }
+      const insertMargin = Number.parseFloat(hotzones?.[index + 1]?.style.marginLeft);
+      if (Number.isFinite(insertMargin)) {
+        css += `${roots} ${insert} > .table-insert-hotzone.docx-col:nth-child(${index + 2}){margin-left:${pixels(insertMargin + delta)} !important;}`;
+      }
+    }
+    return css;
+  }
+
+  function columnSymbol(id, slot, scroller, widths, scale, shift) {
+    const selector = '.table-operation-bar.equal-and-symbol > .table-add-line-symbol.vertical';
+    const left = Number.parseFloat(slot?.querySelector(selector)?.style.left);
+    if (!Number.isFinite(left)) return '';
+    const origin = left + (scroller?.scrollLeft ?? 0);
+    let boundary = 0;
+    for (const width of [0, ...widths]) {
+      boundary += width;
+      if (Math.abs(origin - boundary) <= 2) {
+        return `[data-ofd-table-slot="${id}"] ${selector}{translate:${pixels(shift + boundary * (scale - 1))};}`;
+      }
+    }
+    return '';
+  }
+
   function layoutRules(block, layout) {
     const body = block.querySelector('.table-content-padding > table.table') ?? block.querySelector('table');
     const pane = block.querySelector('.scrollable-wrapper');
     const item = pane?.querySelector('.scrollable-container > .scrollable-item');
+    const slot = pane?.querySelector(':scope > .scrollable-slot');
     const sticky = item?.querySelector('.sticky-row-wrapper');
     const header = sticky?.querySelector('.sticky-row');
+    const resizer = item?.querySelector('.column-resizer');
     if (pane !== layout.pane) {
       if (layout.pane) resize.unobserve(layout.pane);
       if (pane) resize.observe(pane);
@@ -55,8 +97,10 @@
     if (block.getAttribute('data-ofd-table-layout') !== shape) block.setAttribute('data-ofd-table-layout', shape);
     mark(layout, 'body', body);
     mark(layout, 'item', native ? item : null);
+    mark(layout, 'slot', native ? slot : null);
     mark(layout, 'header', native ? header : null);
     mark(layout, 'sticky', native ? sticky : null);
+    mark(layout, 'resizer', native ? resizer : null);
     const scroller = native ? item.querySelector('.content-scroller') : block.querySelector('.docx-table-inner-wrapper') ?? block;
     mark(layout, 'viewport', scroller);
     if (!body) return '';
@@ -114,6 +158,7 @@
         css += `${bodySelector}>colgroup>col:nth-child(${index + 1}){width:${width} !important;}`;
       }
       if (header) css += `[data-ofd-table-header="${id}"]{grid-template-columns:${columns.join(' ')} !important;}`;
+      css += columnControls(id, item, slot, resizer, widths, scale);
     }
 
     if (customScroll) {
@@ -125,14 +170,19 @@
       }
     }
 
+    let shift = 0;
     if (itemWidth <= viewport.width + 0.5) {
       const currentMargin = Number.parseFloat(getComputedStyle(item).marginLeft) || 0;
       const nativeLeft = item.getBoundingClientRect().left - currentMargin;
       const centered = rail.left + (rail.width - visibleWidth) / 2;
       const left = mode === 'page' ? viewport.left
         : Math.max(viewport.left, Math.min(centered, viewport.right - visibleWidth));
-      css += `[data-ofd-table-item="${id}"]{margin-left:${pixels(left - nativeLeft)} !important;}`;
+      shift = left - nativeLeft;
+      css += `[data-ofd-table-item="${id}"]{margin-left:${pixels(shift)} !important;}`;
+      // Row controls use the slot origin. Do not move the column rail with them.
+      if (slot) css += `[data-ofd-table-slot="${id}"]{--ofd-table-control-shift:${pixels(shift)};}`;
     }
+    css += columnSymbol(id, slot, scroller, widths, scale, shift);
     return css;
   }
 
@@ -143,7 +193,7 @@
       if (active.has(block)) continue;
       resize.unobserve(block);
       if (layout.pane) resize.unobserve(layout.pane);
-      for (const name of ['body', 'item', 'header', 'sticky', 'viewport']) mark(layout, name, null);
+      for (const name of ['body', 'item', 'slot', 'header', 'sticky', 'resizer', 'viewport']) mark(layout, name, null);
       block.removeAttribute('data-ofd-table-layout');
       layouts.delete(block);
     }
@@ -164,7 +214,10 @@
 
   const observer = new MutationObserver(records => {
     if (records.some(({ target, attributeName }) => {
-      if (attributeName === 'style') return target.matches('.scrollable-wrapper, .scrollable-item, col') && target.closest(TABLE);
+      if (attributeName === 'style') {
+        return target.matches('.scrollable-wrapper, .scrollable-item, col, .table-header, .table-insert-hotzone.docx-col, .table-add-line-symbol')
+          && target.closest(TABLE);
+      }
       if (attributeName === 'width') return target.matches('col') && target.closest(TABLE);
       if (attributeName === 'data-ofd-block') return target.getAttribute('data-ofd-block') === 'table' || layouts.has(target);
       if (attributeName === 'data-ofd-root') return true;

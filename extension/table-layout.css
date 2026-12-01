@@ -6,3 +6,12 @@
 [data-ofd-root] [data-ofd-table-layout="simple"] table[data-ofd-table-body] {
   margin-inline: auto;
 }
+
+[data-ofd-root] [data-ofd-table-slot] :is(
+  .table-header-bar--row,
+  .table-insert-bar.docx-row,
+  .table-add-line-symbol.horizontal,
+  .table-operation-bar.equal-and-symbol > .table-menu-trigger.has-drag-icon
+) {
+  translate: var(--ofd-table-control-shift, none);
+}

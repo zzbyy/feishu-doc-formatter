@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { documentMarkup, fixture, hydrationFixture, paragraph, stickyTableMarkup } from './feishu-fixture.mjs';
+import { documentMarkup, editableTableFixture, fixture, hydrationFixture, paragraph, stickyTableMarkup } from './feishu-fixture.mjs';
 
 const extensionPath = fileURLToPath(new URL('../extension', import.meta.url));
 const feishu = 'https://tenant.feishu.cn';
@@ -430,6 +430,96 @@ test('switches between table widths without editing author column widths', async
     })),
     { width: '300px', columns: ['100', '200'] },
   );
+  await options.getByRole('button', { name: '恢复默认' }).click();
+  await options.getByRole('status').getByText('已恢复默认').waitFor();
+});
+
+test('keeps editable table handles aligned and reachable through resize and scrolling', async t => {
+  const page = await openFixture(t, `${feishu}/docx/synthetic-editable-table`, editableTableFixture);
+  await page.locator(rootSelector).waitFor();
+  const options = await openOptions(t);
+  const save = options.getByRole('button', { name: '保存设置' });
+  const mode = options.locator('#tableWidthMode');
+  const scroller = '#editable-pane .content-scroller';
+  const grip = page.getByRole('button', { name: 'Drag table' });
+  const selectRow = page.getByRole('button', { name: 'Select row' });
+  const insert = page.getByRole('button', { name: 'Insert a row' });
+  const selectFirstColumn = page.getByRole('button', { name: 'Select first column' });
+  const selectLastColumn = page.getByRole('button', { name: 'Select last column' });
+  const insertBetweenColumns = page.getByRole('button', { name: 'Insert between columns' });
+  const resizeColumn = page.getByRole('button', { name: 'Resize first column' });
+
+  const assertAligned = async ({ width, scrollLeft = 0 }) => {
+    await waitForStyle(page, '#editable-grid', 'width', width);
+    const viewport = await page.locator(scroller).boundingBox();
+    await page.mouse.move(viewport.x + 20, viewport.y + 20);
+    await insert.waitFor();
+    const positions = await page.locator('#editable-pane').evaluate(pane => {
+      const rect = selector => pane.querySelector(selector).getBoundingClientRect();
+      const mid = box => box.left + box.width / 2;
+      const first = rect('#editable-first');
+      const last = rect('#editable-last');
+      const headers = [...pane.querySelectorAll('.table-header-bar--col .table-header')]
+        .map(header => header.getBoundingClientRect());
+      const dots = [...pane.querySelectorAll('.table-insert-hotzone.docx-col')]
+        .map(dot => mid(dot.getBoundingClientRect()));
+      return {
+        columnLeft: first.left,
+        viewportLeft: rect('.content-scroller').left,
+        scrollLeft: pane.querySelector('.content-scroller').scrollLeft,
+        railRight: rect('.table-header-bar--row .table-header').right,
+        gripLeft: rect('.hover-drag-icon-wrapper').left,
+        headerDeltas: [headers[0].left - first.left, headers[0].right - first.right,
+          headers[1].left - last.left, headers[1].right - last.right],
+        dotDeltas: dots.map((center, index) => center - [first.left, first.right, last.right][index]),
+        guideDelta: mid(rect('.table-add-line-symbol.vertical')) - first.right,
+        resizeDelta: rect('.column-resizer-item').right - first.right,
+      };
+    });
+    assert.equal(positions.scrollLeft, scrollLeft);
+    const left = scrollLeft ? positions.viewportLeft : positions.columnLeft;
+    assert.ok(Math.abs(positions.railRight - left) <= 1, `row rail drifted by ${positions.railRight - left}px`);
+    assert.ok(Math.abs(positions.gripLeft + 45 - left) <= 1, 'table grip drifted from the row rail');
+    assert.ok(positions.headerDeltas.every(delta => Math.abs(delta) <= 2), `top handles drifted: ${positions.headerDeltas}`);
+    assert.ok(positions.dotDeltas.every(delta => Math.abs(delta) <= 2), `top insertion dots drifted: ${positions.dotDeltas}`);
+    assert.ok(Math.abs(positions.guideDelta) <= 2, `active column guide drifted by ${positions.guideDelta}px`);
+    assert.ok(Math.abs(positions.resizeDelta) <= 1, `column handle drifted by ${positions.resizeDelta}px`);
+    for (const handle of [grip, selectRow, insert, selectFirstColumn, selectLastColumn, insertBetweenColumns, resizeColumn]) {
+      await handle.click({ trial: true });
+    }
+  };
+
+  await assertAligned({ width: '500px' });
+  await mode.selectOption('content');
+  await save.click();
+  await options.getByRole('status').getByText('设置已保存').waitFor();
+  await assertAligned({ width: '800px' });
+
+  const originalLeft = (await page.locator('#editable-grid').boundingBox()).x;
+  await page.setViewportSize({ width: 1040, height: 900 });
+  await page.waitForFunction(left => Math.abs(document.querySelector('#editable-grid').getBoundingClientRect().left - left) > 1, originalLeft);
+  await assertAligned({ width: '800px' });
+
+  await mode.selectOption('custom');
+  await options.locator('#tableCustomWidth').fill('350');
+  await save.click();
+  await options.getByRole('status').getByText('设置已保存').waitFor();
+  await waitForStyle(page, scroller, 'width', '350px');
+  await assertAligned({ width: '450px' });
+  const scrollLeft = await page.locator(scroller).evaluate(pane => {
+    // Feishu's controls are outside the scroller and track its offset separately.
+    pane.addEventListener('scroll', () => {
+      const controls = pane.parentElement.querySelectorAll('.table-header-bar__inner, .table-insert-bar-inner');
+      for (const track of controls) track.style.transform = `translateX(${-pane.scrollLeft}px)`;
+      const guide = pane.closest('.scrollable-wrapper').querySelector('.table-add-line-symbol.vertical');
+      guide.style.left = `${200 - pane.scrollLeft}px`;
+    });
+    pane.scrollLeft = 60;
+    return pane.scrollLeft;
+  });
+  assert.equal(scrollLeft, 60);
+  await waitForStyle(page, '.table-header-bar__inner', 'transform', 'matrix(1, 0, 0, 1, -60, 0)');
+  await assertAligned({ width: '450px', scrollLeft: 60 });
   await options.getByRole('button', { name: '恢复默认' }).click();
   await options.getByRole('status').getByText('已恢复默认').waitFor();
 });

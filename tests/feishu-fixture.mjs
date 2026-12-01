@@ -18,11 +18,12 @@ function tableCell(id, content, attributes = '') {
 
 const authoredColumns = '<colgroup><col width="300"><col width="550"></colgroup>';
 
-function tablePane(content, id = '') {
+function tablePane(content, id = '', slot = '') {
   return `<div ${id && `id="${id}"`} class="scrollable-wrapper">
     <div class="scrollable-container">
       <div class="scrollable-item">${content}</div>
     </div>
+    ${slot}
   </div>`;
 }
 
@@ -129,6 +130,94 @@ export const hydrationFixture = {
     .page-block-content { display: flex; align-items: flex-start; gap: 8px; width: 760px; }
     .page-block-content > :is(.page-block-title-icon, .custom-icon) { width: 40px; height: 40px; font-size: 40px; }
     .page-block-content > .text-editor { flex: 1; min-width: 0; }
+  `,
+};
+
+export const editableTableFixture = {
+  documentContent: `
+    <section class="docx-page-block" data-block-type="page">
+      <div id="page" class="page-block root-block" data-content-editable-root="true" contenteditable="true">
+        <div id="body" class="page-block-children">
+          ${block('table', tablePane(`
+            <div class="docx-table-inner-wrapper">
+              <div class="content-scroller">
+                <div class="table-scrollable-content">
+                  <div class="table-content-padding">
+                    <table id="editable-grid" class="table" style="width: 500px">
+                      <colgroup><col width="200"><col width="300"></colgroup>
+                      <tbody><tr class="first-row">
+                        ${tableCell('editable-first', paragraph('editable-first-text', 'First cell'), 'style="min-width: 180px"')}
+                        ${tableCell('editable-last', paragraph('editable-last-text', 'Last cell'))}
+                      </tr></tbody>
+                    </table>
+                    <div class="column-resizer" contenteditable="false">
+                      <div class="docx-table-inside-resizer-line-container"></div>
+                      <div class="column-resizer-item" style="min-width: 200px">
+                        <button type="button" class="resizer-line-hotzone" aria-label="Resize first column"></button>
+                      </div>
+                      <div class="column-resizer-item" style="min-width: 300px"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="header-and-insert-wrapper sticky" contenteditable="false">
+                <div class="table-header-bar table-header-bar--col">
+                  <div class="table-header-bar__inner">
+                    <div class="table-header-wrapper">
+                      <button type="button" class="table-header" aria-label="Select first column" style="width: 200px"></button>
+                    </div>
+                    <div class="table-header-wrapper">
+                      <button type="button" class="table-header" aria-label="Select last column" style="width: 300px"></button>
+                    </div>
+                  </div>
+                </div>
+                <div class="table-insert-bar docx-col">
+                  <div class="table-insert-bar-inner">
+                    <button type="button" class="table-insert-hotzone docx-col" aria-label="Insert before first column" style="margin-left: 0">+</button>
+                    <button type="button" class="table-insert-hotzone docx-col" aria-label="Insert between columns" style="margin-left: 185px">+</button>
+                    <button type="button" class="table-insert-hotzone docx-col" aria-label="Insert after last column" style="margin-left: 285px">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>`, 'editable-pane', `
+              <div class="scrollable-slot">
+                <div class="table-operation-bar equal-and-symbol" contenteditable="false">
+                  <div class="table-menu-trigger has-drag-icon sticky">
+                    <button type="button" class="hover-drag-icon-wrapper" aria-label="Drag table">⠿</button>
+                  </div>
+                  <div class="table-add-line-symbol vertical" style="left: 200px"></div>
+                </div>
+                <div class="table-header-bar table-header-bar--row" contenteditable="false">
+                  <div class="table-header-wrapper"><button type="button" class="table-header" aria-label="Select row"></button></div>
+                </div>
+                <div class="table-insert-bar docx-row" contenteditable="false">
+                  <button type="button" class="row-insert-symbol" aria-label="Insert a row">+</button>
+                </div>
+              </div>`), 'editable-table')}
+        </div>
+      </div>
+    </section>`,
+  nativeStyles: `
+    #body { width: min(1050px, 100%); }
+    #editable-pane { position: relative; overflow: visible; }
+    #editable-pane .scrollable-item { position: relative; left: 275px; }
+    #editable-pane .scrollable-slot { position: absolute; left: 275px; top: 0; }
+    #editable-pane .content-scroller { overflow-x: hidden; position: relative; }
+    .scrollable-slot > div, .header-and-insert-wrapper { position: absolute; top: 0; left: 0; visibility: hidden; z-index: 1; }
+    #editable-pane:hover :is(.scrollable-slot > div, .header-and-insert-wrapper) { visibility: visible; }
+    .scrollable-slot button { position: absolute; width: 22px; padding: 0; height: 20px; }
+    .table-menu-trigger { position: absolute; left: -45px; }
+    .table-add-line-symbol.vertical { position: absolute; top: 16px; width: 2px; height: 8px; margin-left: -1px; }
+    .scrollable-slot .table-header { left: -10px; width: 10px; height: 16px; }
+    .row-insert-symbol { left: -22px; top: 18px; }
+    .column-resizer { position: absolute; top: 0; left: 0; display: flex; }
+    .column-resizer-item { position: relative; }
+    .resizer-line-hotzone { position: absolute; right: -5px; width: 10px; height: 16px; padding: 0; }
+    .header-and-insert-wrapper { top: -32px; width: 100%; }
+    .table-header-bar__inner, .table-insert-bar-inner { display: flex; width: max-content; }
+    .table-header-bar--col .table-header { display: block; height: 12px; }
+    .table-insert-bar-inner { position: relative; left: -7.5px; }
+    .table-insert-hotzone { width: 15px; min-width: 15px; padding: 0; }
   `,
 };
 
