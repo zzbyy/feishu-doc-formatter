@@ -243,6 +243,7 @@ resetButton.addEventListener("click", () => {
 });
 retryButton.addEventListener("click", load);
 
+registerReaderFonts();
 buildControls();
 updatePreview({});
 void load();

@@ -25,6 +25,7 @@
     ['divider', 'divider'], ['callout', 'callout'], ['image', 'image'],
   ]);
 
+  let fontsRegistered = false;
   let activePath;
   let editor;
   let page;
@@ -123,6 +124,10 @@
     pendingFrame = undefined;
     activePath = documentPath();
     const found = activePath && findDocument();
+    if (found && !fontsRegistered) {
+      registerReaderFonts();
+      fontsRegistered = true;
+    }
     const nextEditor = found ? found.candidate : null;
     if (editor !== nextEditor) {
       tableHeaderObserver.disconnect();

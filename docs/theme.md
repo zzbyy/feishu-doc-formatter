@@ -22,7 +22,7 @@
 
 ## 取值依据
 
-- `Obzz/.obsidian/appearance.json` 记录了 Baseline、跟随系统的外观、正文和等宽字体顺序，以及启用的 `inline-title` 片段。浏览器从本机查找这些字体，缺少时按字体列表顺序回退。扩展没有打包字体。
+- `Obzz/.obsidian/appearance.json` 记录了 Baseline、跟随系统的外观、正文和等宽字体顺序，以及启用的 `inline-title` 片段。浏览器优先查找本机字体。iA Writer Mono V 和 LXGW Neo ZhiSong Screen Full 可以回退到扩展附带的相同版本。其他字体按列表顺序回退。
 - `Obzz/.obsidian/app.json` 开启了行宽限制。Baseline 的样式文件和 Style Settings 的 `data.json` 提供了 800 px 行宽、各级标题字重与字号、表格和引用设置。Style Settings 同时保存着 Minimal 的历史设置。本次按活动主题 Baseline 的值取样，再应用启用的 `inline-title.css` 片段还原标题对齐和分隔线。
 - 正在运行的 Obzz 处于浅色和实时预览模式（Live Preview）。实际编辑区、原生阅读视图和页面根字号均为 17 px，运行时缩放为 1。磁盘和应用设置都记录了 19 px，Style Settings 里没有基础字号覆盖。扩展采用界面实际计算出的 17 px。
 - 表格先在当前可见的实时预览中测量，再用 Obsidian 原生阅读渲染器和示例 Markdown 复核。两种模式都算出 14.161 px 的单元格字号。此前的 13.328 px 来自兼容模式测试框架里的 16 px 表格基准，已改为原生页面的 17 px 基准。

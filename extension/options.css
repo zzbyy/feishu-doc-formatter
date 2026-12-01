@@ -411,3 +411,9 @@ button:disabled {
     max-block-size: none;
   }
 }
+
+.font-notices {
+  padding: 0 24px 24px;
+  text-align: center;
+}
+.font-notices a { color: var(--muted); }
