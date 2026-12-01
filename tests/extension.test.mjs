@@ -446,7 +446,9 @@ test('keeps editable table handles aligned and reachable through resize and scro
   const insert = page.getByRole('button', { name: 'Insert a row' });
   const selectFirstColumn = page.getByRole('button', { name: 'Select first column' });
   const selectLastColumn = page.getByRole('button', { name: 'Select last column' });
+  const insertBeforeFirst = page.getByRole('button', { name: 'Insert before first column' });
   const insertBetweenColumns = page.getByRole('button', { name: 'Insert between columns' });
+  const insertAfterLast = page.getByRole('button', { name: 'Insert after last column' });
   const resizeColumn = page.getByRole('button', { name: 'Resize first column' });
 
   const assertAligned = async ({ width, scrollLeft = 0 }) => {
@@ -486,6 +488,10 @@ test('keeps editable table handles aligned and reachable through resize and scro
     assert.ok(Math.abs(positions.resizeDelta) <= 1, `column handle drifted by ${positions.resizeDelta}px`);
     for (const handle of [grip, selectRow, insert, selectFirstColumn, selectLastColumn, insertBetweenColumns, resizeColumn]) {
       await handle.click({ trial: true });
+    }
+    if (viewport.width >= parseInt(width, 10)) {
+      await insertBeforeFirst.click({ trial: true });
+      await insertAfterLast.click({ trial: true });
     }
   };
 
