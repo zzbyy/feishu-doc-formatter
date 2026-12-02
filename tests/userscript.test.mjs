@@ -210,7 +210,7 @@ test('follows the system colour scheme in an open Lark document', async t => {
 
   await page.emulateMedia({ colorScheme: 'dark' });
   const dark = await colors();
-  assert.deepEqual(dark, { 'background-color': 'rgb(38, 38, 38)', color: 'rgb(255, 255, 255)' });
+  assert.deepEqual(dark, { 'background-color': 'rgb(38, 38, 38)', color: 'rgb(237, 237, 237)' });
 
   await page.emulateMedia({ colorScheme: 'light' });
   assert.deepEqual(await colors(), light);
@@ -259,7 +259,7 @@ test('styles the reading canvas, title icon and callout across hydration', async
   const { color: calloutText } = await styles(page, '#callout-text .ace-line', ['color']);
   assert.equal(canvas['background-color'], 'rgb(38, 38, 38)');
   assert.equal(callout['background-color'], 'rgb(33, 33, 33)');
-  assert.equal(calloutText, 'rgb(255, 255, 255)');
+  assert.equal(calloutText, 'rgb(237, 237, 237)');
   assert.deepEqual(await styles(page, '#app-header', ['background-color', 'color']), lightChrome);
   assert.equal(
     await page.locator('#callout .callout-block').evaluate(block => block.style.backgroundColor),
@@ -319,7 +319,7 @@ test('themes the expanded outline and collapsed glyph on the active document onl
 
   await assertOutline('rgb(255, 255, 255)', 'rgb(117, 117, 117)', 'rgb(51, 51, 56)', 'brightness(0) invert(0.4588)');
   await page.emulateMedia({ colorScheme: 'dark' });
-  await assertOutline('rgb(38, 38, 38)', 'rgb(153, 153, 153)', 'rgb(255, 255, 255)', 'brightness(0) invert(0.6)');
+  await assertOutline('rgb(38, 38, 38)', 'rgb(153, 153, 153)', 'rgb(237, 237, 237)', 'brightness(0) invert(0.6)');
 
   await pin.focus();
   await page.keyboard.press('Enter');
@@ -336,7 +336,7 @@ test('themes the expanded outline and collapsed glyph on the active document onl
   const second = outline.getByRole('link', { name: 'Second section' });
   assert.equal(await second.getAttribute('aria-current'), 'location');
   assert.equal(await outline.locator('.active .text').textContent(), 'Second section');
-  await assertOutline('rgb(38, 38, 38)', 'rgb(153, 153, 153)', 'rgb(255, 255, 255)', 'brightness(0) invert(0.6)');
+  await assertOutline('rgb(38, 38, 38)', 'rgb(153, 153, 153)', 'rgb(237, 237, 237)', 'brightness(0) invert(0.6)');
 
   await invokeMenu(page, '当前已启用样式');
   await page.locator(rootSelector).waitFor({ state: 'detached' });

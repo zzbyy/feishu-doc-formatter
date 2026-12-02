@@ -84,6 +84,8 @@ test('uses one reading canvas across the masthead, prose, and full-bleed sticky 
       await page.emulateMedia({ colorScheme: system });
       await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
       assert.ok((await surfaces()).every(color => color === expected), name + ' in ' + theme);
+      assert.equal(await page.locator('.doc p').first().evaluate(p => getComputedStyle(p).color),
+        theme === 'dark' ? 'rgb(237, 237, 237)' : 'rgb(51, 51, 56)');
       if (name === 'tabs') assert.ok((await page.locator('nav').evaluate(node => getComputedStyle(node).boxShadow)).includes(expected));
       assert.notEqual(await page.locator('code').evaluate(node => getComputedStyle(node).backgroundColor), expected);
     }

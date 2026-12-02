@@ -16,7 +16,7 @@
 .bear-web-x-container:has(.page-block.root-block[data-ofd-root]) .catalogue-container {
   --ofd-background-secondary: light-dark(#f5f5f5, #212121);
   --ofd-background-modifier-border: light-dark(#e6e6e6, #363636);
-  --ofd-text-normal: light-dark(#333338, #fff);
+  --ofd-text-normal: light-dark(#333338, #ededed);
   --ofd-text-muted: light-dark(#757575, #999);
   --ofd-text-faint: light-dark(#b5b5b5, #595959);
   --ofd-text-accent: light-dark(oklch(0.65 0.15 283), #ad514c);
