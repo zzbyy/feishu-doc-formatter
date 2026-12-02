@@ -3,6 +3,11 @@
   background-color: var(--ofd-background-primary) !important;
 }
 
+/* The sticky comment footer is a sibling of the editor and paints its own backing. */
+.page-main:has(.page-block.root-block[data-ofd-root]) > .docx-global-comment > .docx-global-comment__textarea {
+  background-color: var(--ofd-background-primary);
+}
+
 /* Keep the native page width available to tables, images, and block controls. */
 [data-ofd-root] [data-ofd-top-level]:is(
   [data-ofd-block="paragraph"], [data-ofd-block^="heading-"],
