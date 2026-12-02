@@ -1,4 +1,4 @@
-(() => {
+function createFeishuFormatter() {
   const PAGE = '.docx-page-block[data-block-type="page"]';
   const EDITOR = '.page-block.root-block[data-content-editable-root]';
   const BODY = '.page-block-children';
@@ -27,12 +27,12 @@
     ['divider', 'divider'], ['callout', 'callout'], ['image', 'image'],
   ]);
 
-  let fontsRegistered = false;
   let activePath;
   let editor;
   let page;
   let pendingFrame;
   let annotations = new Map();
+  const routeCallbacks = new Set();
 
   function documentPath() {
     const match = location.pathname.match(/^\/(docx|wiki)\/[^/]+\/?$/);
@@ -65,7 +65,6 @@
   }
 
   function markTableEdges(block, mark) {
-    // Feishu may render a frozen header and the body as two separate tables in one block.
     const tables = Array.from(block.querySelectorAll('table'));
     const frozenFirst = (table) => Number(!table.matches('.sticky-row-wrapper'));
     tables.sort((left, right) => frozenFirst(left) - frozenFirst(right));
@@ -89,7 +88,6 @@
         const rowEnd = cell.rowSpan === 0 ? sectionEnd : Math.min(rowIndex + cell.rowSpan, sectionEnd);
         placements.push({ cell, columnEnd, rowEnd });
         columnCount = Math.max(columnCount, columnEnd);
-        // A later row starts after columns occupied by earlier cells with a rowspan.
         for (; column < columnEnd; column += 1) occupiedUntil[column] = rowEnd;
       }
     }
@@ -140,7 +138,6 @@
       const kind = next.get(zone.closest(BLOCK))?.get('data-ofd-block');
       if (!kind || !belongsToDocument(zone)) continue;
 
-      // Preserve Feishu's syntax colors by keeping code out of the prose rules.
       if (kind !== 'code') mark(zone, 'text');
       else if (zone.matches('.code-block-content .code-block-zone-container')) mark(zone, 'code-text');
     }
@@ -166,11 +163,12 @@
   function reconcile() {
     pendingFrame = undefined;
     activePath = documentPath();
-    const found = activePath && findDocument();
-    if (found && !fontsRegistered) {
-      registerReaderFonts();
-      fontsRegistered = true;
-    }
+    const rawFound = activePath && findDocument();
+    const enabled = OFDSettings.isEnabled();
+    const found = enabled ? rawFound : null;
+
+    if (found) registerReaderFonts();
+
     const nextEditor = found ? found.candidate : null;
     if (editor !== nextEditor) {
       tableHeaderObserver.disconnect();
@@ -180,7 +178,6 @@
     page = editor?.closest(PAGE);
     const next = found ? collect(editor, found.body) : new Map();
 
-    // Virtualized blocks can be removed, reused for another type, or moved on a route change.
     for (const [element, attributes] of annotations) {
       for (const name of attributes.keys()) {
         if (!next.get(element)?.has(name)) element.removeAttribute(name);
@@ -192,6 +189,10 @@
       }
     }
     annotations = next;
+
+    for (const callback of routeCallbacks) {
+      callback({ hasDocument: Boolean(rawFound), enabled });
+    }
   }
 
   function schedule() {
@@ -202,12 +203,10 @@
     if (documentPath() !== activePath) schedule();
   }
 
-  // Feishu can toggle its table header classes without replacing the existing cells.
   const tableHeaderObserver = new MutationObserver((records) => {
     if (records.some(({ target }) => target.matches('table, tr'))) schedule();
   });
 
-  // Watch element mounts and native attributes only. Our own annotations do not trigger this observer.
   const observer = new MutationObserver((records) => {
     if (documentPath() !== activePath) return schedule();
     if (!activePath) return;
@@ -231,5 +230,10 @@
   window.navigation?.addEventListener('currententrychange', onNavigation);
   window.addEventListener('popstate', onNavigation);
   window.addEventListener('pageshow', onNavigation);
-  reconcile();
-})();
+
+  return {
+    reconcile,
+    schedule,
+    onRouteChange(cb) { routeCallbacks.add(cb); },
+  };
+}

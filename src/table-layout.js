@@ -1,8 +1,8 @@
-(() => {
+function createTableLayoutController(root) {
   const TABLE = '[data-ofd-root] [data-ofd-block="table"]';
   const CHANGE = 'ofd-table-layout-change';
   const sheet = new CSSStyleSheet();
-  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
   const layouts = new Map();
   let nextId = 0;
   let frame;
@@ -50,7 +50,6 @@
       const delta = scaled - width;
       if (resizer) css += `[data-ofd-table-resizer="${id}"]>:nth-child(${index + 1} of .column-resizer-item){min-width:${pixels(scaled)} !important;}`;
 
-      // Feishu includes a small overlap in header widths and subtracts the dot's own width from its margin.
       const headerWidth = Number.parseFloat(headers?.[index]?.querySelector('.table-header')?.style.width);
       if (Number.isFinite(headerWidth)) {
         css += `${roots} ${header} > :nth-child(${index + 1}) > .table-header{width:${pixels(headerWidth + delta)} !important;}`;
@@ -105,8 +104,8 @@
     mark(layout, 'viewport', scroller);
     if (!body) return '';
 
-    const root = block.closest('[data-ofd-root]');
-    const styles = getComputedStyle(root);
+    const docRoot = block.closest('[data-ofd-root]');
+    const styles = getComputedStyle(docRoot);
     const mode = styles.getPropertyValue('--ofd-table-mode').trim();
     const id = layout.id;
     const bodySelector = `table[data-ofd-table-body="${id}"]`;
@@ -188,7 +187,7 @@
 
   function update() {
     frame = undefined;
-    const active = new Set(document.querySelectorAll(TABLE));
+    const active = new Set(root.querySelectorAll(TABLE));
     for (const [block, layout] of layouts) {
       if (active.has(block)) continue;
       resize.unobserve(block);
@@ -212,6 +211,7 @@
     }
   }
 
+  const observeTarget = root instanceof Document ? root.documentElement : root;
   const observer = new MutationObserver(records => {
     if (records.some(({ target, attributeName }) => {
       if (attributeName === 'style') {
@@ -224,17 +224,19 @@
       return target instanceof Element && target.closest('[data-ofd-root]');
     }) || [...layouts.keys()].some(block => !block.isConnected)) schedule();
   });
-  observer.observe(document.documentElement, {
+  observer.observe(observeTarget, {
     subtree: true,
     childList: true,
     attributes: true,
     attributeFilter: ['data-ofd-root', 'data-ofd-block', 'style', 'width'],
   });
-  document.addEventListener(CHANGE, schedule);
-  document.addEventListener('scroll', event => {
+  root.addEventListener(CHANGE, schedule);
+  root.addEventListener('scroll', event => {
     const target = event.target;
     if (target instanceof Element && target.hasAttribute('data-ofd-table-viewport')
       && target.closest('[data-ofd-table-layout="native"]')) schedule();
   }, { capture: true, passive: true });
   schedule();
-})();
+
+  return { sheet, schedule };
+}

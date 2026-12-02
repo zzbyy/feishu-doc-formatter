@@ -1,4 +1,60 @@
-// Shared by the isolated content script and the extension's settings page.
+const Storage = (() => {
+  const memory = new Map();
+  const localListeners = new Set();
+  const REV_KEY = 'reader.__rev';
+
+  const hasGMGet = typeof GM_getValue === 'function';
+  const hasGMSet = typeof GM_setValue === 'function';
+  const hasGMDelete = typeof GM_deleteValue === 'function';
+  const hasGMListen = typeof GM_addValueChangeListener === 'function';
+
+  function get(key, fallback = undefined) {
+    if (hasGMGet) return GM_getValue(key, fallback);
+    return memory.has(key) ? memory.get(key) : fallback;
+  }
+
+  function set(key, value) {
+    if (hasGMSet) GM_setValue(key, value);
+    else memory.set(key, value);
+  }
+
+  function remove(key) {
+    if (hasGMDelete) GM_deleteValue(key);
+    else memory.delete(key);
+  }
+
+  function notify() {
+    for (const listener of localListeners) {
+      try {
+        listener();
+      } catch (error) {
+        console.error('[OFD] Storage listener error', error);
+      }
+    }
+  }
+
+  function touch() {
+    set(REV_KEY, `${Date.now()}:${Math.random()}`);
+    notify();
+  }
+
+  function onChange(listener) {
+    localListeners.add(listener);
+    return () => localListeners.delete(listener);
+  }
+
+  if (hasGMListen) {
+    GM_addValueChangeListener(REV_KEY, (_name, _oldValue, _newValue, remote) => {
+      if (remote) notify();
+    });
+  }
+
+  return { get, set, remove, touch, onChange };
+})();
+
+const ENABLED_KEY = 'reader.__enabled';
+const SHOW_BUTTON_KEY = 'reader.__showButton';
+
 const OFDSettings = (() => {
   const fields = [];
   let group = '正文';
@@ -33,7 +89,7 @@ const OFDSettings = (() => {
   numeric('titleSize', '文档标题字号', 'inline-title-size', 'px', 8, 120);
   numeric('titleWeight', '文档标题字重', 'inline-title-weight', '', 1, 1000, 1);
   numeric('titleLineHeight', '文档标题行高', 'inline-title-line-height', '倍', 0.8, 4);
-  select('titleAlign', '文档标题对齐', 'inline-title-align', [['left','左对齐'], ['center','居中'], ['right','右对齐']]);
+  select('titleAlign', '文档标题对齐', 'inline-title-align', [['left', '左对齐'], ['center', '居中'], ['right', '右对齐']]);
   numeric('titleBorderWidth', '标题分隔线粗细', 'inline-title-border-width', 'px', 0, 10);
   numeric('titlePadding', '标题到分隔线', 'inline-title-padding-bottom', 'px', 0, 120);
   numeric('titleMargin', '分隔线下方间距', 'inline-title-margin-bottom', 'px', 0, 160);
@@ -51,7 +107,7 @@ const OFDSettings = (() => {
   numeric('tablePaddingX', '单元格左右留白', 'table-cell-padding-inline', 'px', 0, 64);
   numeric('tablePaddingY', '单元格上下留白', 'table-cell-padding-block', 'px', 0, 64);
   numeric('tableBorderWidth', '单元格边线粗细', 'table-border-width', 'px', 0, 10);
-  select('tableCellAlign', '单元格文字对齐', 'table-cell-align', [['start','靠左'], ['center','居中'], ['end','靠右']]);
+  select('tableCellAlign', '单元格文字对齐', 'table-cell-align', [['start', '靠左'], ['center', '居中'], ['end', '靠右']]);
 
   group = '代码';
   font('codeFont', '等宽字体', 'font-monospace');
@@ -84,11 +140,10 @@ const OFDSettings = (() => {
   }
 
   async function read() {
-    const raw = await chrome.storage.local.get(storageKeys);
     const result = {};
     for (const field of fields) {
       try {
-        const value = validate(field, raw[prefix + field.key]);
+        const value = validate(field, Storage.get(prefix + field.key, undefined));
         if (value !== null) result[field.key] = value;
       } catch {
         // Retired settings or invalid stored values inherit the theme default.
@@ -98,18 +153,40 @@ const OFDSettings = (() => {
   }
 
   async function update(changes) {
-    const entries = {};
+    let wrote = false;
     for (const field of fields) {
-      if (Object.hasOwn(changes, field.key)) entries[prefix + field.key] = validate(field, changes[field.key]);
+      if (!Object.hasOwn(changes, field.key)) continue;
+      const value = validate(field, changes[field.key]);
+      if (value === null) Storage.remove(prefix + field.key);
+      else Storage.set(prefix + field.key, value);
+      wrote = true;
     }
-    // Store fields independently so different settings tabs cannot overwrite unrelated edits.
-    if (Object.keys(entries).length) await chrome.storage.local.set(entries);
+    if (wrote) Storage.touch();
     return read();
   }
 
   async function reset() {
-    await chrome.storage.local.remove(storageKeys);
+    for (const key of storageKeys) Storage.remove(key);
+    Storage.touch();
     return read();
+  }
+
+  function isEnabled() {
+    return Storage.get(ENABLED_KEY, true) !== false;
+  }
+
+  function setEnabled(enabled) {
+    Storage.set(ENABLED_KEY, Boolean(enabled));
+    Storage.touch();
+  }
+
+  function isButtonVisible() {
+    return Storage.get(SHOW_BUTTON_KEY, true) !== false;
+  }
+
+  function setButtonVisible(visible) {
+    Storage.set(SHOW_BUTTON_KEY, Boolean(visible));
+    Storage.touch();
   }
 
   function apply(target, overrides) {
@@ -148,5 +225,9 @@ const OFDSettings = (() => {
     return values;
   }
 
-  return { fields, validate, read, update, reset, apply, defaults, storageKeys };
+  return {
+    fields, validate, read, update, reset,
+    isEnabled, setEnabled, isButtonVisible, setButtonVisible,
+    apply, defaults, storageKeys,
+  };
 })();

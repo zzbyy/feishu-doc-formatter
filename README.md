@@ -1,66 +1,38 @@
-# 飞书文档的 Obsidian 阅读样式
+# 飞书与 CoScene 文档 · Obsidian 阅读样式
 
-在 Chrome 打开飞书新版文档，或在知识库里切到一篇文档时，扩展会自动套用 Obzz 仓库的阅读样式。正文沿用 Obsidian 实际生效的字体顺序和 17px 字号，文档标题沿用 Obzz 的右对齐和底部分隔线。正文行高为 1.625 倍，顶层文字块最宽 800px。改动只在安装扩展的浏览器里生效，协作者看到的仍是原来的飞书文档。
+用 Tampermonkey 在本机为飞书、Lark 和 `page.coscene.io` 的文档应用 Obzz 的 Obsidian Baseline 阅读排版。打开文档即可生效。排版设置由 Tampermonkey 在当前浏览器保存，文档作者和协作者看到的原文不受影响。
 
 ## 安装
 
-### 方式一：Tampermonkey 用户脚本（无需 Chrome 商店上架或开发者模式）
+1. 安装 [Tampermonkey](https://www.tampermonkey.net/)。Chrome 138 或更新版本在 Tampermonkey 的扩展详情中打开「允许用户脚本」。其他受支持的 Chrome 版本可按[官方说明](https://www.tampermonkey.net/faq.php?q=Q209)开启开发者模式。
+2. 点击 **[安装用户脚本](https://raw.githubusercontent.com/zzbyy/feishu-doc-formatter/main/feishu-doc-formatter.user.js)**，在 Tampermonkey 确认页点「安装」。如果浏览器只显示源码，在 Tampermonkey 管理面板的「实用工具」里用「从 URL 安装」粘贴同一链接。
+3. 如果安装过旧的「飞书文档 · Obsidian 阅读样式」Chrome 扩展，请先停用旧扩展，然后刷新已经打开的文档。两种安装方式的个人设置分开保存，脚本初次使用时采用 Obzz 默认值。已安装 0.4.2 用户脚本的人直接更新即可，字体偏好、启停状态和悬浮按钮设置会保留。
 
-1. 在浏览器安装 [Tampermonkey](https://www.tampermonkey.net/)（Chrome / Edge / Safari / Firefox 均可，建议使用 Chrome 123 或更新版本）。
-2. 打开根目录脚本的 Raw 链接即可触发 Tampermonkey 一键安装：[feishu-doc-formatter.user.js](https://raw.githubusercontent.com/zzbyy/feishu-doc-formatter/main/feishu-doc-formatter.user.js)（也可以在 Tampermonkey 面板新建脚本并粘贴 `feishu-doc-formatter.user.js` 全文）。
-3. 刷新已经打开的飞书或 Lark 文档即可生效。
+## 阅读和配置
 
-- 点击文档右下角悬浮图标、按快捷键 `Alt+Shift+O`，或在 Tampermonkey 扩展菜单中点「阅读样式设置」，即可在页内打开完整的设置与实时预览弹窗；菜单中也支持一键临时停用样式或隐藏悬浮按钮。
-- 用户脚本单文件自包含且不发起任何外部网络请求，适合直接安装或发布到 Greasy Fork。由于脚本不包含约 21 MB 的内置中文字体文件，会优先匹配本机已安装的 `iA Writer Mono V` 与霞鹜新致宋，缺失时按字体栈自动回退；如需与扩展版完全一致的字体，可将 `extension/fonts/` 下的 TTF 安装到系统，或改用下方的 Chrome 扩展版。
+- **飞书和 Lark**：支持新版 `/docx/` 以及知识库 `/wiki/` 中的文档，跟随切页和延迟加载。独立电子表格和多维表格沿用原有界面。
+- **CoScene Pages**：在 `https://page.coscene.io/*` 下识别渲染后的 Markdown 或具有正文结构的文章，适配文档标题、各级标题、段落、列表、引用、代码和表格。不同模板的可用宽度受其阅读窗格限制。
+- **设置**：在文档右下角点悬浮按钮，按 `Alt+Shift+O`，或在 Tampermonkey 菜单选择「阅读样式设置」。菜单中也可以停用排版、隐藏按钮。输入时可以预览，点「保存设置」会更新已打开的文档。清空单项即可重新跟随主题，「恢复默认」清除整套自定义值。
 
-![Tampermonkey 页内设置与实时预览](docs/userscript-settings.png)
+正文默认 17px，行高 1.625，最大宽度 800px。文档标题右对齐并带底线。表格字号默认为正文的 0.833 倍，可选自动居中、与正文同宽、铺满阅读区或指定宽度。表头和数据之间的分隔线独立于普通网格。
 
-### 方式二：Chrome 扩展（内置离线字体）
-
-1. 在 Chrome 123 或更新版本的地址栏输入 `chrome://extensions`，打开右上角的「开发者模式」。
-2. 点「加载已解压的扩展程序」，选择本仓库里的 **extension** 文件夹。选中的文件夹里应当直接包含 `manifest.json`。
-3. 刷新已经打开的飞书文档。以后打开文档会自动生效。
-
-安装扩展无需 Node.js 或构建步骤。修改扩展文件后，在扩展管理页点该扩展的刷新按钮，再刷新飞书页面。要恢复飞书原来的排版，可以停用扩展后刷新页面。
+![阅读样式设置与预览](docs/userscript-settings.png)
 
 ## 换电脑时的字体
 
-扩展内置与 Obzz 本机版本一致的 iA Writer Mono V 2.000（正体、斜体）和霞鹜新致宋「屏幕阅读版补全」1.057。对每个字体，Chrome 先尝试本机安装的版本，缺少时直接读取扩展内的 TTF。正文和设置页预览使用相同的规则，不需要连接字体网站。其余字体继续按字体列表和目标电脑的安装情况回退。
+脚本优先使用本机安装的字体。Tampermonkey 安装或更新脚本时会校验并缓存 iA Writer Mono V 2.000 正体和斜体。霞鹜新致宋「屏幕阅读版补全」1.057 约 21 MiB。本机缺少它时，脚本才会从 `raw.githubusercontent.com` 请求这个固定的字体文件，校验 SHA-256 后按站点缓存在浏览器中。下载失败时按本机字体栈继续显示。其余字体按目标电脑的可用字体回退。字体资源来自固定版本的公开仓库，脚本不向该仓库发送文档内容。
 
-复制整个 `extension` 目录即可带走字体。个人排版设置保存在各自的 Chrome 配置中。字体来源、许可和改用原始 IPA 字体的步骤见设置页底部的「内置字体、许可与替换说明」。
+iA 字体的版权属于 Information Architects Inc. 和 IBM Corp.，见 [SIL OFL 1.1](assets/fonts/iA-OFL.md) 和 [上游源码](https://github.com/iaolo/iA-Fonts/tree/c6588670c71e9ac628acc27b72cde4bf12726b7f/iA%20Writer%20Mono)。霞鹜字体的版权属于 LXGW 和 Information-technology Promotion Agency, Japan，见 [IPA Font License 1.0](assets/fonts/IPA-LICENSE.txt)、[其他字形声明](assets/fonts/LXGW-NOTICES.txt)、[Apache 2.0](assets/fonts/Apache-2.0.txt) 和 [上游版本](https://github.com/lxgw/LxgwNeoXiZhi-Screen/releases/tag/26.01.02)。
 
-## 配置阅读样式
+如要换回原始 IPA 字体，请下载并安装 [IPAexMincho](https://moji.or.jp/ipafont/ipafontdownload/) 或 [IPAmjMincho](https://moji.or.jp/mojikiban/font/)。在「正文字体」填入 `"iA Writer Mono V", IPAexMincho, serif`，或将 IPAexMincho 换成 IPAmjMincho 后保存。表格等单独设置过字体的字段也可这样替换。
 
-点 Chrome 工具栏里的扩展图标打开「阅读样式设置」。如果没有固定图标，可以从拼图菜单选择本扩展，也可以在扩展管理页的「详情」中打开「扩展程序选项」。
+## 开发
 
-- **正文与章节标题**可调字体、字号、行高、段落间距和正文最大宽度。H1–H6 各自有独立的字号和字重。
-- **文档标题（inline title）**可调字体、字号、字重、行高、对齐、分隔线粗细和上下留白。这是文档最上方的标题，与正文中的 H1 分开。
-- **表格**可调字体、字号、行高、表头字重、单元格留白、边线和文字对齐。默认字号为正文的 0.833 倍，例如 17px 正文对应 14.161px 表格。在「整表宽度」选按自身宽度居中、与正文同宽、铺满阅读区，或指定像素宽度。如果列的最小宽度总和超过可用空间，可以在表内横向滚动。表格不画外框，表头和数据之间单独画分隔线。普通网格线设为 0 时，这条线仍然保留。
-- **代码**可调等宽字体和字号比例。
-
-输入时可以看预览。点「保存设置」后，打开的飞书文档会随即更新，新文档也会沿用这些设置。清空单项并保存即可让它重新跟随主题，「恢复默认」会清除整套自定义值。设置保存在当前 Chrome 用户配置中。
-
-![阅读样式设置与预览](docs/settings.png)
-
-## 技术方案
-
-扩展使用 Chrome Manifest V3。Chrome 在飞书和 Lark 域名注入本地脚本和样式，这样从云空间进入文档时，即使飞书没有整页刷新，脚本也已就绪。扩展只对识别出的文档正文启用排版。知识库节点也可能是表格或多维表格，所以仅凭 `/wiki/` 地址不足以判定它是文档。
-
-- `extension/theme.css` 保存 Baseline 4.1.0 在 Obzz 中的字号、字体、颜色等参数。浅色和深色随系统切换。字体先从本机匹配，内置字体由 `extension/fonts.js` 为文档和设置页注册。
-- `extension/content.js` 在 `/docx/` 和 `/wiki/` 页面识别飞书的文档根节点和内容块。它负责跟随知识库切页和正文的延迟加载。
-- `extension/reader.css` 把主题参数用到已识别的正文元素上。飞书继续处理输入、选区、评论和协作。扩展不调用飞书 API。
-- 设置页将覆盖值保存到 Chrome 本地存储。内容脚本监听设置变化，以样式表更新已打开的文档。工具栏按钮通过 service worker 打开设置页。
-
-主题取值、字号实测和深色样式的来源记录在[主题说明](docs/theme.md)中。主题参数来自开发时打开的 Obzz，是一份快照。之后在 Obsidian 换主题，扩展不会自动重新读取仓库。可以在设置页调整排版，或更新内置主题。飞书也可能改动编辑器结构，届时需更新正文识别规则。旧版 `/docs/` 和独立电子表格不在当前适配范围内。
-
-静态注入的行为见 [Chrome 内容脚本文档](https://developer.chrome.com/docs/extensions/develop/concepts/content-scripts#static-declarative)
-
-## 开发验证
-
-开发验证需要 Node.js 20 或更新版本。在仓库根目录运行以下命令。测试在独立的 Chromium 配置中加载同一个扩展目录，用模拟飞书页面检查实际字号、深浅色、知识库切页、输入与退格。
+需要 Node.js 20+。编辑 `src/` 下的站点适配、主题、设置或菜单入口后，重新生成并提交 [安装文件](feishu-doc-formatter.user.js)。发布更新前在 `package.json` 递增版本号，Tampermonkey 使用脚本元数据检查更新。[Obzz 主题取值依据](docs/theme.md)
 
 ```sh
 npm ci
 npx playwright install chromium
+npm run build
 npm test
 ```
