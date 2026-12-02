@@ -370,8 +370,9 @@
   background-color: var(--ofd-table-header-background, transparent) !important;
 }
 
-/* The sticky row needs an opaque layer even when its header cells are transparent. */
-[data-ofd-root] [data-ofd-block="table"] .sticky-row-wrapper {
+/* Keep Feishu's sticky masks opaque without showing a strip of the native canvas. */
+[data-ofd-root] [data-ofd-block="table"] :is(.sticky-row-wrapper, .sticky-row-wrapper .sticky-row),
+[data-ofd-root] [data-ofd-block="table"] .scrollable-container > .sticky-mask-container > .sticky-mask {
   background-color: var(--ofd-background-primary);
 }
 

@@ -54,7 +54,7 @@ const code = [
   'const OFD_CJK_URL = ' + JSON.stringify(fontBase + cjkFile) + ';',
   'const OFD_CJK_SHA256 = ' + JSON.stringify(cjkDigest) + ';',
   ...await Promise.all(Object.entries({
-    THEME_CSS: 'theme', READER_CSS: 'reader', TABLE_LAYOUT_CSS: 'table-layout', UI_CSS: 'options', COSCENE_CSS: 'coscene',
+    THEME_CSS: 'theme', READER_CSS: 'reader', CATALOGUE_CSS: 'catalogue', TABLE_LAYOUT_CSS: 'table-layout', UI_CSS: 'options', COSCENE_CSS: 'coscene',
   }).map(async ([key, file]) => 'const ' + key + ' = ' + JSON.stringify(await read('src/' + file + '.css')) + ';')),
   ...await Promise.all(['settings', 'fonts', 'table-layout', 'content', 'coscene', 'options', 'apply-settings']
     .map(name => read('src/' + name + '.js'))),

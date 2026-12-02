@@ -18,14 +18,19 @@ function tableCell(id, content, attributes = '') {
 
 const authoredColumns = '<colgroup><col width="300"><col width="550"></colgroup>';
 
-function tablePane(content, id = '', slot = '') {
+function tablePane(content, id = '', slot = '', mask = '') {
   return `<div ${id && `id="${id}"`} class="scrollable-wrapper">
     <div class="scrollable-container">
+      ${mask}
       <div class="scrollable-item">${content}</div>
     </div>
     ${slot}
   </div>`;
 }
+
+const stickyMasks = ['', 'second', 'third'].map(kind =>
+  `<div class="sticky-mask-container" aria-hidden="true"><div class="sticky-mask ${kind}"></div></div>`,
+).join('');
 
 export const stickyTableMarkup = block('table', tablePane(`
   <div class="docx-table-inner-wrapper">
@@ -47,7 +52,7 @@ export const stickyTableMarkup = block('table', tablePane(`
         </table>
       </div></div>
     </div>
-  </div>`), 'sticky-table');
+  </div>`, '', '', stickyMasks), 'sticky-table');
 
 export const documentMarkup = `
   <section class="docx-page-block" data-block-type="page">
@@ -104,6 +109,69 @@ export const documentMarkup = `
     </div>
   </section>
 `;
+
+function catalogue(id) {
+  return `<div class="catalogue-container">
+    <nav class="catalogue" id="${id}" aria-label="Document outline">
+      <div class="catalogue__pin">
+        <div class="catalogue__pin-wrapper" data-pin="false">
+          <button type="button" class="catalogue__pin-btn-unpin" aria-label="Toggle outline" aria-expanded="true"></button>
+        </div>
+      </div>
+      <div class="catalogue__main">
+        <ul class="catalogue__list">
+          <li class="catalogue__list-item active"><a class="catalogue__item-title" href="#heading1" aria-current="location"><span class="text">First section</span></a></li>
+          <li class="catalogue__list-item"><a class="catalogue__item-title" href="#heading2"><span class="text">Second section</span></a></li>
+        </ul>
+      </div>
+    </nav>
+  </div>`;
+}
+
+export const catalogueFixture = {
+  documentContent: `
+    <div class="bear-web-x-container">
+      ${catalogue('outline')}
+      ${documentMarkup}
+    </div>
+    <div class="bear-web-x-container">${catalogue('outside-outline')}</div>`,
+  nativeStyles: `
+    .catalogue__list { width: 210px; background-color: rgb(250, 251, 252); }
+    .catalogue__item-title .text { color: rgb(31, 35, 41); }
+    .catalogue__pin-wrapper { display: inline-flex; background-color: rgb(246, 247, 248); }
+    .catalogue__pin-wrapper button {
+      width: 26px;
+      height: 26px;
+      background: transparent linear-gradient(rgb(31, 35, 41), rgb(31, 35, 41)) center / 12px 12px no-repeat;
+      color: rgb(31, 35, 41);
+    }
+  `,
+};
+
+export const stickyMaskFixture = {
+  documentContent: `
+    <section class="docx-page-block" data-block-type="page">
+      <div id="page" class="page-block root-block" data-content-editable-root="true">
+        <div id="body" class="page-block-children">${stickyTableMarkup}</div>
+      </div>
+    </section>
+    <div id="outside-table">${stickyMasks}</div>`,
+  nativeStyles: `
+    .scrollable-container { position: relative; }
+    .sticky-mask-container { position: absolute; inset: 0; pointer-events: none; }
+    .sticky-mask-container .sticky-mask {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 10px;
+      pointer-events: none;
+      background-color: rgb(26, 26, 26);
+    }
+    .ccm-scope .docx-table-block .sticky-mask-container .sticky-mask,
+    .ccm-scope .docx-table-block .sticky-row-wrapper .sticky-row { background-color: rgb(26, 26, 26); }
+    #sticky-table .content-scroller { width: 650px; overflow: auto; }
+  `,
+};
 
 export const hydrationFixture = {
   documentContent: `

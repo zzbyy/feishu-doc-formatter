@@ -1,5 +1,5 @@
 const baseSheet = new CSSStyleSheet();
-baseSheet.replaceSync(`${THEME_CSS}\n${isCoScene ? COSCENE_CSS : READER_CSS + '\n' + TABLE_LAYOUT_CSS}`);
+baseSheet.replaceSync(`${THEME_CSS}\n${isCoScene ? COSCENE_CSS : [READER_CSS, CATALOGUE_CSS, TABLE_LAYOUT_CSS].join('\n')}`);
 
 const overrideSheet = new CSSStyleSheet();
 overrideSheet.insertRule('[data-ofd-root][data-ofd-root] {}');

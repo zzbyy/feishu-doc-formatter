@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { documentMarkup, editableTableFixture, fixture, hydrationFixture, paragraph, stickyTableMarkup } from './feishu-fixture.mjs';
-import { launchUserscript, showSettings } from './userscript-harness.mjs';
+import { catalogueFixture, documentMarkup, editableTableFixture, fixture, hydrationFixture, paragraph, stickyMaskFixture, stickyTableMarkup } from './feishu-fixture.mjs';
+import { invokeMenu, launchUserscript, showSettings } from './userscript-harness.mjs';
 
 const feishu = 'https://tenant.feishu.cn';
 const lark = 'https://tenant.larksuite.com';
@@ -265,6 +265,131 @@ test('styles the reading canvas, title icon and callout across hydration', async
     await page.locator('#callout .callout-block').evaluate(block => block.style.backgroundColor),
     'rgb(255, 245, 235)',
   );
+});
+
+test('themes the expanded outline and collapsed glyph on the active document only', async t => {
+  const page = await openFixture(t, `${feishu}/docx/synthetic-outline`, catalogueFixture);
+  await page.locator(rootSelector).waitFor();
+  const outline = page.locator('#outline');
+  const pin = outline.getByRole('button', { name: 'Toggle outline' });
+  const list = outline.locator('.catalogue__list');
+  const active = '#outline .catalogue__list-item.active .text';
+  const inactive = '#outline .catalogue__list-item:not(.active) .text';
+  const pinImage = (await styles(page, '#outline button', ['background-image']))['background-image'];
+  await outline.evaluate(outline => {
+    const pin = outline.querySelector('button');
+    const pinWrapper = pin.parentElement;
+    const list = outline.querySelector('.catalogue__list');
+    pin.addEventListener('click', () => {
+      const pinned = pinWrapper.dataset.pin === 'false';
+      pinWrapper.dataset.pin = String(pinned);
+      pin.className = pinned ? 'catalogue__pin-btn-pin' : 'catalogue__pin-btn-unpin';
+      pin.setAttribute('aria-expanded', String(!pinned));
+      list.hidden = pinned;
+    });
+    list.addEventListener('click', event => {
+      const selected = event.target.closest('a');
+      if (!selected) return;
+      for (const link of list.querySelectorAll('a')) {
+        link.parentElement.classList.toggle('active', link === selected);
+        if (link === selected) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+    });
+  });
+
+  const assertOutline = async (surface, text, selection, filter) => {
+    await waitForStyle(page, '#outline .catalogue__list', 'background-color', surface);
+    assert.equal(
+      (await styles(page, '#outline .catalogue__pin-wrapper', ['background-color']))['background-color'],
+      surface,
+    );
+    assert.equal((await styles(page, inactive, ['color'])).color, text);
+    assert.equal((await styles(page, active, ['color'])).color, selection);
+    const selected = await styles(page, '#outline .active .catalogue__item-title', ['background-color']);
+    assert.notEqual(selected['background-color'], 'rgba(0, 0, 0, 0)');
+    assert.equal((await styles(page, '#outline button', ['filter'])).filter, filter);
+    assert.equal((await styles(page, '#outline button', ['background-image']))['background-image'], pinImage);
+    assert.equal(
+      (await styles(page, '#outside-outline .catalogue__list', ['background-color']))['background-color'],
+      'rgb(250, 251, 252)',
+    );
+    assert.equal((await styles(page, '#outside-outline button', ['filter'])).filter, 'none');
+  };
+
+  await assertOutline('rgb(255, 255, 255)', 'rgb(117, 117, 117)', 'rgb(51, 51, 56)', 'brightness(0) invert(0.4588)');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await assertOutline('rgb(38, 38, 38)', 'rgb(153, 153, 153)', 'rgb(255, 255, 255)', 'brightness(0) invert(0.6)');
+
+  await pin.focus();
+  await page.keyboard.press('Enter');
+  await list.waitFor({ state: 'hidden' });
+  assert.equal(await pin.getAttribute('aria-expanded'), 'false');
+  assert.equal(await pin.getAttribute('class'), 'catalogue__pin-btn-pin');
+  assert.equal((await styles(page, '#outline button', ['filter'])).filter, 'brightness(0) invert(0.6)');
+  await page.keyboard.press('Enter');
+  await list.waitFor({ state: 'visible' });
+  assert.equal(await pin.getAttribute('aria-expanded'), 'true');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  const second = outline.getByRole('link', { name: 'Second section' });
+  assert.equal(await second.getAttribute('aria-current'), 'location');
+  assert.equal(await outline.locator('.active .text').textContent(), 'Second section');
+  await assertOutline('rgb(38, 38, 38)', 'rgb(153, 153, 153)', 'rgb(255, 255, 255)', 'brightness(0) invert(0.6)');
+
+  await invokeMenu(page, '当前已启用样式');
+  await page.locator(rootSelector).waitFor({ state: 'detached' });
+  await waitForStyle(page, '#outline .catalogue__list', 'background-color', 'rgb(250, 251, 252)');
+  assert.equal((await styles(page, '#outline button', ['filter'])).filter, 'none');
+  assert.equal(await second.getAttribute('aria-current'), 'location');
+  await invokeMenu(page, '当前已停用样式');
+  await page.locator(rootSelector).waitFor();
+});
+
+test('keeps sticky table masks at the reading surface color without changing their geometry', async t => {
+  const page = await openFixture(t, `${feishu}/docx/synthetic-sticky-mask`, stickyMaskFixture);
+  await page.locator(rootSelector).waitFor();
+  const maskSelector = '#sticky-table .sticky-mask-container > .sticky-mask';
+  const getMasks = () => page.locator(maskSelector).evaluateAll(masks => masks.map(mask => {
+    const { width, height } = mask.getBoundingClientRect();
+    const { backgroundColor, pointerEvents, position } = getComputedStyle(mask);
+    return { width, height, backgroundColor, pointerEvents, position };
+  }));
+  const expectedGeometry = { width: 1050, height: 10, pointerEvents: 'none', position: 'sticky' };
+  const assertSurface = async color => {
+    assert.deepEqual(await getMasks(), Array.from({ length: 3 }, () => ({
+      ...expectedGeometry, backgroundColor: color,
+    })));
+    assert.equal((await styles(page, '#sticky-table .sticky-row', ['background-color']))['background-color'], color);
+    assert.equal(
+      (await styles(page, '#outside-table .sticky-mask.second', ['background-color']))['background-color'],
+      'rgb(26, 26, 26)',
+    );
+  };
+  const assertSeparator = async () => {
+    const separator = await styles(page, '#sticky-start', ['border-top-width', 'border-bottom-width', 'border-bottom-color']);
+    assert.equal(separator['border-top-width'], '0px');
+    assert.equal(separator['border-bottom-width'], '1px');
+    assert.notEqual(separator['border-bottom-color'], 'rgba(0, 0, 0, 0)');
+  };
+
+  await assertSurface('rgb(255, 255, 255)');
+  await assertSeparator();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const scrollLeft = await page.locator('#sticky-table .content-scroller').evaluate(scroller => {
+    scroller.scrollLeft = 100;
+    return scroller.scrollLeft;
+  });
+  assert.equal(scrollLeft, 100);
+  await assertSurface('rgb(38, 38, 38)');
+  await assertSeparator();
+
+  await invokeMenu(page, '当前已启用样式');
+  await page.locator(rootSelector).waitFor({ state: 'detached' });
+  await assertSurface('rgb(26, 26, 26)');
+  await invokeMenu(page, '当前已停用样式');
+  await page.locator(rootSelector).waitFor();
 });
 
 test('saves reading settings, updates open documents and restores defaults', async t => {

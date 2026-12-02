@@ -1,0 +1,53 @@
+/* The document outline and editor are siblings inside the Feishu reading view. */
+.bear-web-x-container:has(.page-block.root-block[data-ofd-root]) .catalogue-container {
+  --ofd-catalogue-hover: color-mix(in srgb, var(--ofd-text-normal) 7%, var(--ofd-background-primary));
+  --ofd-catalogue-active: color-mix(in srgb, var(--ofd-text-accent) 14%, var(--ofd-background-primary));
+  --ofd-catalogue-icon-lightness: 45.88%;
+
+  & .catalogue > .catalogue__main .catalogue__list,
+  & .catalogue > .catalogue__pin .catalogue__pin-wrapper {
+    background-color: var(--ofd-background-primary) !important;
+  }
+
+  & .catalogue > .catalogue__pin .catalogue__pin-wrapper:is(:hover, :focus-visible) {
+    background-color: var(--ofd-catalogue-hover) !important;
+  }
+
+  /* Both native launcher states use background images with their own colors. */
+  & .catalogue__pin-wrapper > :is(.catalogue__pin-btn-pin, .catalogue__pin-btn-unpin) {
+    filter: brightness(0) invert(var(--ofd-catalogue-icon-lightness));
+  }
+
+  & .catalogue__list-item > .catalogue__item-title {
+    color: var(--ofd-text-muted) !important;
+  }
+
+  & .catalogue__list-item > .catalogue__item-title .text {
+    color: inherit !important;
+  }
+
+  & .catalogue__list-item:is(:hover, :focus-within) > .catalogue__item-title {
+    color: var(--ofd-text-normal) !important;
+    background-color: var(--ofd-catalogue-hover) !important;
+  }
+
+  & .catalogue__list-item.active > .catalogue__item-title {
+    color: var(--ofd-text-normal) !important;
+    background-color: var(--ofd-catalogue-active) !important;
+  }
+
+  & .catalogue__item-collapse,
+  & .catalogue__item-collapse svg {
+    color: inherit !important;
+  }
+
+  & .catalogue__item-collapse svg [fill]:not([fill="none"]) {
+    fill: currentColor;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .bear-web-x-container:has(.page-block.root-block[data-ofd-root]) .catalogue-container {
+    --ofd-catalogue-icon-lightness: 60%;
+  }
+}
