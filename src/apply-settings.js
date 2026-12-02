@@ -46,13 +46,9 @@ async function refreshAll() {
 
   DocumentFormatter.reconcile();
   documentTableLayout?.schedule();
-  SettingsUI.syncFabVisibility();
+  SettingsUI.syncEnabled(enabled);
   MenuManager.rebuild();
 }
-
-DocumentFormatter.onRouteChange((state) => {
-  SettingsUI.updateRouteState(state);
-});
 
 Storage.onChange(() => {
   void refreshAll();

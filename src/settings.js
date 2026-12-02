@@ -53,7 +53,6 @@ const Storage = (() => {
 })();
 
 const ENABLED_KEY = 'reader.__enabled';
-const SHOW_BUTTON_KEY = 'reader.__showButton';
 
 const OFDSettings = (() => {
   const fields = [];
@@ -180,15 +179,6 @@ const OFDSettings = (() => {
     Storage.touch();
   }
 
-  function isButtonVisible() {
-    return Storage.get(SHOW_BUTTON_KEY, true) !== false;
-  }
-
-  function setButtonVisible(visible) {
-    Storage.set(SHOW_BUTTON_KEY, Boolean(visible));
-    Storage.touch();
-  }
-
   function apply(target, overrides) {
     for (const field of fields) {
       const raw = overrides[field.key];
@@ -227,7 +217,7 @@ const OFDSettings = (() => {
 
   return {
     fields, validate, read, update, reset,
-    isEnabled, setEnabled, isButtonVisible, setButtonVisible,
+    isEnabled, setEnabled,
     apply, defaults, storageKeys,
   };
 })();

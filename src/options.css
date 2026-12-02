@@ -31,49 +31,6 @@ h1, h2, p, pre {
   margin: 0;
 }
 
-/* Floating launcher button */
-.ofd-fab {
-  position: fixed;
-  inset-inline-end: 20px;
-  inset-block-end: 76px;
-  z-index: 2147483640;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 38px;
-  block-size: 38px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 14%);
-  cursor: pointer;
-  opacity: 0.78;
-  transition: opacity 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
-}
-
-.ofd-fab:hover,
-.ofd-fab:focus-visible {
-  opacity: 1;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 20%), 0 0 0 1px var(--accent);
-}
-
-.ofd-fab[data-enabled="false"] {
-  filter: grayscale(0.85);
-  opacity: 0.52;
-}
-
-.ofd-fab[hidden] {
-  display: none;
-}
-
-.ofd-fab svg {
-  inline-size: 22px;
-  block-size: 22px;
-  display: block;
-}
-
 /* Modal backdrop & dialog */
 .ofd-backdrop {
   position: fixed;

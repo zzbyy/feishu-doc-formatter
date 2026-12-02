@@ -17,7 +17,7 @@ async function openPage(context, url, body) {
   });
   await page.route(url, route => route.fulfill({ contentType: 'text/html; charset=utf-8', body }));
   await page.goto(url);
-  await page.waitForFunction(() => window.__testGMCommands?.size === 3);
+  await page.waitForFunction(() => window.__testGMCommands?.size === 2);
   return { page, nonResourceRequests };
 }
 
@@ -42,12 +42,12 @@ test('retains the published userscript identity and scoped grants', async () => 
   assert.doesNotMatch(source, /\beval\s*\(|\bnew Function\b|\.innerHTML\b|\bfetch\s*\(|\bXMLHttpRequest\b|\bunsafeWindow\b/);
 });
 
-test('preserves stored disable and hidden-button choices while upgrading to CoScene support', async t => {
+test('preserves disabled formatting on upgrade and never mounts a page launcher', async t => {
   const { browser, context } = await launchUserscript({
     gmValues: {
       'reader.__rev': 'upstream-revision',
       'reader.__enabled': false,
-      'reader.__showButton': false,
+      'reader.__showButton': true,
       'reader.bodySize': 22,
     },
   });
@@ -62,11 +62,11 @@ test('preserves stored disable and hidden-button choices while upgrading to CoSc
   const dialog = feishu.locator(`${settingsHost} [role="dialog"]`);
   assert.equal(await feishu.locator('[data-ofd-root]').count(), 0);
   assert.equal(await coscene.locator('[data-ofd-coscene-document]').count(), 0);
-  assert.equal(await fab.isVisible(), false);
+  assert.equal(await fab.count(), 0);
   await feishu.reload();
-  await feishu.waitForFunction(() => window.__testGMCommands?.size === 3);
+  await feishu.waitForFunction(() => window.__testGMCommands?.size === 2);
   assert.equal(await feishu.locator('[data-ofd-root]').count(), 0);
-  assert.equal(await fab.isVisible(), false);
+  assert.equal(await fab.count(), 0);
 
   await feishu.keyboard.press('Alt+Shift+KeyO');
   await dialog.waitFor({ state: 'visible' });
@@ -80,10 +80,9 @@ test('preserves stored disable and hidden-button choices while upgrading to CoSc
   await feishu.locator('#page[data-ofd-root]').waitFor();
   await coscene.locator('#doc[data-ofd-coscene-document]').waitFor();
   await coscene.waitForFunction(() => getComputedStyle(document.querySelector('#sample')).fontSize === '22px');
-  assert.equal(await fab.isVisible(), false);
-  await invokeMenu(feishu, '显示悬浮设置按钮');
-  await fab.waitFor({ state: 'visible' });
-  assert.equal(await feishu.evaluate(() => window.__testGMCommands.size), 3);
+  assert.equal(await fab.count(), 0);
+  assert.equal(await coscene.locator(settingsHost).count(), 0);
+  assert.equal(await feishu.evaluate(() => window.__testGMCommands.size), 2);
 
   await invokeMenu(coscene, '当前已启用样式');
   await coscene.locator('#doc[data-ofd-coscene-document]').waitFor({ state: 'detached' });
@@ -93,17 +92,17 @@ test('preserves stored disable and hidden-button choices while upgrading to CoSc
   assert.deepEqual(nonResourceRequests, []);
 });
 
-test('opens settings from the existing floating button without leaking input to Feishu', async t => {
+test('opens settings from the menu without mounting a floating button or leaking input to Feishu', async t => {
   const { browser, context } = await launchUserscript();
   t.after(() => browser.close());
   const { page } = await openPage(context, feishuUrl, fixture());
   const fab = page.locator(`${settingsHost} #ofd-fab`);
-  await fab.waitFor({ state: 'visible' });
+  assert.equal(await page.locator(settingsHost).count(), 0);
   await page.evaluate(() => {
     window.__feishuKeys = [];
     document.addEventListener('keydown', event => window.__feishuKeys.push(event.key));
   });
-  await fab.click();
+  await invokeMenu(page, '阅读样式设置');
   const input = page.locator(`${settingsHost} #bodySize`);
   await input.click();
   await page.keyboard.type('19');
@@ -113,5 +112,5 @@ test('opens settings from the existing floating button without leaking input to 
   await page.keyboard.press('Escape');
   await page.locator(`${settingsHost} [role="dialog"]`).waitFor({ state: 'hidden' });
   await page.evaluate(() => history.pushState({}, '', '/drive/home'));
-  await fab.waitFor({ state: 'hidden' });
+  assert.equal(await fab.count(), 0);
 });

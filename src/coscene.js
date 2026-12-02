@@ -9,8 +9,6 @@ function createCoSceneFormatter() {
   const text = 'p, h1, h2, h3, h4, h5, h6, ul, ol, li, dl, blockquote, pre, hr, a[href], code, strong, b, em, i, mark';
   let marks = new Map();
   const generatedScrollers = new Set();
-  const routeCallbacks = new Set();
-  let routeState;
   let initialized = false;
   let pendingFrame;
 
@@ -121,15 +119,7 @@ function createCoSceneFormatter() {
       generatedScrollers.delete(wrapper);
     }
 
-    const hasDocument = roots.size > 0;
-    if (hasDocument && enabled) registerReaderFonts();
-    const path = location.pathname + location.search;
-    const changed = !routeState || routeState.path !== path || routeState.enabled !== enabled ||
-      routeState.roots.size !== roots.size || Array.from(roots).some(root => !routeState.roots.has(root));
-    routeState = { path, enabled, roots };
-    if (changed) {
-      for (const callback of routeCallbacks) callback({ hasDocument, enabled });
-    }
+    if (roots.size && enabled) registerReaderFonts();
   }
 
   function affectsReader(record) {
@@ -159,5 +149,5 @@ function createCoSceneFormatter() {
   window.addEventListener('popstate', schedule);
   window.addEventListener('pageshow', schedule);
 
-  return { reconcile, onRouteChange(callback) { routeCallbacks.add(callback); } };
+  return { reconcile };
 }

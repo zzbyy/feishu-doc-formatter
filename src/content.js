@@ -32,7 +32,6 @@ function createFeishuFormatter() {
   let page;
   let pendingFrame;
   let annotations = new Map();
-  const routeCallbacks = new Set();
 
   function documentPath() {
     const match = location.pathname.match(/^\/(docx|wiki)\/[^/]+\/?$/);
@@ -163,9 +162,7 @@ function createFeishuFormatter() {
   function reconcile() {
     pendingFrame = undefined;
     activePath = documentPath();
-    const rawFound = activePath && findDocument();
-    const enabled = OFDSettings.isEnabled();
-    const found = enabled ? rawFound : null;
+    const found = activePath && OFDSettings.isEnabled() && findDocument();
 
     if (found) registerReaderFonts();
 
@@ -190,9 +187,6 @@ function createFeishuFormatter() {
     }
     annotations = next;
 
-    for (const callback of routeCallbacks) {
-      callback({ hasDocument: Boolean(rawFound), enabled });
-    }
   }
 
   function schedule() {
@@ -234,6 +228,5 @@ function createFeishuFormatter() {
   return {
     reconcile,
     schedule,
-    onRouteChange(cb) { routeCallbacks.add(cb); },
   };
 }

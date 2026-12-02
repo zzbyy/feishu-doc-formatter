@@ -1,7 +1,6 @@
 const SettingsUI = (() => {
   let host;
   let shadow;
-  let fab;
   let backdrop;
   let dialog;
   let form;
@@ -21,56 +20,12 @@ const SettingsUI = (() => {
   let loaded = false;
   let busy = false;
   let isOpen = false;
-  let hasDocument = false;
 
   function el(tag, className, content) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (content !== undefined) node.textContent = content;
     return node;
-  }
-
-  function buildIconSvg() {
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 128 128');
-    svg.setAttribute('aria-hidden', 'true');
-
-    const defs = document.createElementNS(ns, 'defs');
-    const grad = document.createElementNS(ns, 'linearGradient');
-    grad.setAttribute('id', 'ofd-icon-grad');
-    grad.setAttribute('x1', '24');
-    grad.setAttribute('y1', '10');
-    grad.setAttribute('x2', '101');
-    grad.setAttribute('y2', '118');
-    grad.setAttribute('gradientUnits', 'userSpaceOnUse');
-    for (const [offset, color] of [['0%', '#8663DC'], ['56%', '#6846BD'], ['100%', '#523092']]) {
-      const stop = document.createElementNS(ns, 'stop');
-      stop.setAttribute('offset', offset);
-      stop.setAttribute('stop-color', color);
-      grad.append(stop);
-    }
-    defs.append(grad);
-    svg.append(defs);
-
-    const addPath = (d, fill, stroke) => {
-      const path = document.createElementNS(ns, 'path');
-      path.setAttribute('d', d);
-      path.setAttribute('fill', fill);
-      if (stroke) {
-        path.setAttribute('stroke', stroke);
-        path.setAttribute('stroke-width', '2');
-      }
-      svg.append(path);
-    };
-
-    addPath('M25 6 H77 L114 43 V111 Q114 122 103 122 H25 Q14 122 14 111 V17 Q14 6 25 6 Z', 'url(#ofd-icon-grad)', '#A58ADE');
-    addPath('M76 6 L114 43 V49 L82 42 Q74 40 74 32 Z', '#50318E');
-    addPath('M77 6 L114 43 L85 39 Q77 38 77 30 Z', '#CFBDF5');
-    addPath('M26 46 H75 L77 62 H73 Q69 53 58 53 H57 V85 Q57 90 66 91 V95 H35 V91 Q44 90 44 85 V53 H43 Q32 53 29 62 H25 Z', '#FFFFFF');
-    addPath('M81 64 H101 Q103 64 103 66 V69 Q103 71 101 71 H81 Q79 71 79 69 V66 Q79 64 81 64 Z', '#F2EAFE');
-    addPath('M71 80 H101 Q103 80 103 82 V85 Q103 87 101 87 H71 Q69 87 69 85 V82 Q69 80 71 80 Z', '#F2EAFE');
-    return svg;
   }
 
   function createPreviewArticle() {
@@ -390,18 +345,7 @@ const SettingsUI = (() => {
     uiSheet.replaceSync(`${THEME_CSS}\n${READER_CSS}\n${TABLE_LAYOUT_CSS}\n${UI_CSS}`);
     shadow.adoptedStyleSheets = [uiSheet];
 
-    // Floating trigger button
-    fab = el('button', 'ofd-fab');
-    fab.type = 'button';
-    fab.id = 'ofd-fab';
-    fab.title = '阅读样式设置 (Alt+Shift+O)';
-    fab.setAttribute('aria-label', '打开阅读样式设置');
-    fab.append(buildIconSvg());
-    fab.addEventListener('click', () => open());
-
-    shadow.append(fab);
     document.documentElement.append(host);
-    syncFabVisibility();
   }
 
   function ensureModal() {
@@ -519,7 +463,7 @@ const SettingsUI = (() => {
     repoLink.rel = 'noopener noreferrer';
     fontNote.append(' ', repoLink);
 
-    const shortcutNote = el('span', '', '快捷键：Alt+Shift+O · 也可在 Tampermonkey 菜单中打开或隐藏悬浮按钮');
+    const shortcutNote = el('span', '', '快捷键：Alt+Shift+O · 也可在 Tampermonkey 菜单中打开设置');
     footer.append(fontNote, shortcutNote);
 
     scroll.append(workspace, footer);
@@ -548,14 +492,6 @@ const SettingsUI = (() => {
     });
   }
 
-  function syncFabVisibility() {
-    if (!fab) return;
-    const enabled = OFDSettings.isEnabled();
-    const showBtn = OFDSettings.isButtonVisible();
-    fab.dataset.enabled = String(enabled);
-    fab.hidden = !(hasDocument && showBtn);
-  }
-
   async function open() {
     ensureModal();
     registerReaderFonts();
@@ -577,13 +513,6 @@ const SettingsUI = (() => {
     else void open();
   }
 
-  function updateRouteState(state) {
-    hasDocument = state.hasDocument;
-    if (hasDocument && OFDSettings.isButtonVisible()) ensureHost();
-    syncFabVisibility();
-    if (enabledToggle && isOpen) enabledToggle.checked = state.enabled;
-  }
-
   // Keyboard shortcuts: Alt+Shift+O to toggle, Escape to close modal.
   window.addEventListener('keydown', (event) => {
     if (isOpen && event.key === 'Escape') {
@@ -600,10 +529,9 @@ const SettingsUI = (() => {
 
   return {
     open,
-    close,
-    toggle,
-    updateRouteState,
-    syncFabVisibility,
+    syncEnabled(enabled) {
+      if (isOpen) enabledToggle.checked = enabled;
+    },
   };
 })();
 
@@ -625,16 +553,11 @@ const MenuManager = (() => {
     }
 
     const enabled = OFDSettings.isEnabled();
-    const showButton = OFDSettings.isButtonVisible();
 
     menuIds.push(GM_registerMenuCommand('⚙️ 阅读样式设置', () => SettingsUI.open()));
     menuIds.push(GM_registerMenuCommand(
       enabled ? '✅ 当前已启用样式（点击停用）' : '⏸️ 当前已停用样式（点击启用）',
       () => OFDSettings.setEnabled(!OFDSettings.isEnabled()),
-    ));
-    menuIds.push(GM_registerMenuCommand(
-      showButton ? '🔘 隐藏悬浮设置按钮' : '🔘 显示悬浮设置按钮',
-      () => OFDSettings.setButtonVisible(!OFDSettings.isButtonVisible()),
     ));
   }
 
