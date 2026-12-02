@@ -1,4 +1,8 @@
-/* A reader is identified from the page's own semantic markup. */
+/* The page and sticky tab rail (including its full-bleed shadow) share --ground. */
+body[data-ofd-coscene-canvas] {
+  --ground: var(--ofd-background-primary);
+}
+
 [data-ofd-coscene-frame][data-frame] > [data-ofd-coscene-document] {
   inline-size: 100% !important;
   min-inline-size: 0 !important;

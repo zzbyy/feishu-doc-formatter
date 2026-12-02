@@ -2,6 +2,11 @@
 [data-ofd-root],
 .page-main:has(.page-block.root-block[data-ofd-root]) {
   color-scheme: light dark;
+}
+
+[data-ofd-root],
+.page-main:has(.page-block.root-block[data-ofd-root]),
+[data-ofd-coscene-canvas] {
   --ofd-background-primary: light-dark(#fff, #262626);
 }
 

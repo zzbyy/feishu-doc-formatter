@@ -72,6 +72,8 @@ function createCoSceneFormatter() {
 
       const framed = doc.matches(template) && doc.parentElement.matches('.page[data-frame]');
       if (framed) mark(next, doc.parentElement, 'data-ofd-coscene-frame');
+      const frame = framed ? doc.parentElement : doc;
+      if (frame.matches('body > [data-frame]')) mark(next, document.body, 'data-ofd-coscene-canvas');
       const title = (framed && doc.parentElement.querySelector(':scope > .masthead > h1')) ||
         doc.querySelector(':scope > header > h1, :scope > h1');
       if (title && inReadingArea(title, doc)) {

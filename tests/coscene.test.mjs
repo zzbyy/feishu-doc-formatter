@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { launchUserscript } from './userscript-harness.mjs';
+import { invokeMenu, launchUserscript } from './userscript-harness.mjs';
 
 const markup = `<!doctype html>
   <html lang="en">
@@ -50,4 +50,49 @@ test('styles CoScene reading pages and preserves their interactive controls', as
     return wrapper.scrollWidth > wrapper.clientWidth && wrapper.scrollLeft > 0;
   });
   assert.equal(hasHorizontalScroll, true);
+});
+
+test('uses one reading canvas across the masthead, prose, and full-bleed sticky tabs', async t => {
+  const { browser, context } = await launchUserscript();
+  t.after(() => browser.close());
+  const header = '<header class="masthead"><h1>Document</h1></header>';
+  const content = '<h2>Section</h2><p>Example <code>inline</code></p>';
+  const tabs = '<nav class="tabs"><a href="#section">Section</a></nav>';
+  for (const [name, frame] of [
+    ['masthead', `<div class="page" data-frame>${header}<main class="doc" id="doc">${content}</main></div>`],
+    ['tabs', `<article class="doc" data-frame>${header}<p>Introduction</p>${tabs}<section>${content}</section></article>`],
+  ]) {
+    const page = await context.newPage();
+    const url = 'https://page.coscene.io/a/synthetic-canvas-' + name + '/';
+    await page.route(url, route => route.fulfill({ contentType: 'text/html', body: `<!doctype html>
+      <style>
+        :root { color-scheme: light; --ground: #f9f6f2; }
+        :root[data-theme="dark"] { color-scheme: dark; --ground: #181512; }
+        body { background: var(--ground); }
+        .tabs { position: sticky; background: var(--ground); box-shadow: 0 0 0 100vmax var(--ground); }
+      </style><body>${frame}</body>` }));
+    await page.goto(url);
+    await page.locator('body[data-ofd-coscene-canvas]').waitFor();
+    const surfaces = () => page.evaluate(() => {
+      function background(element) {
+        while (getComputedStyle(element).backgroundColor === 'rgba(0, 0, 0, 0)') element = element.parentElement;
+        return getComputedStyle(element).backgroundColor;
+      }
+      return Array.from(document.querySelectorAll('body, .masthead, .doc, .tabs'), background);
+    });
+    for (const [theme, system, expected] of [['light', 'dark', 'rgb(255, 255, 255)'], ['dark', 'light', 'rgb(38, 38, 38)']]) {
+      await page.emulateMedia({ colorScheme: system });
+      await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+      assert.ok((await surfaces()).every(color => color === expected), name + ' in ' + theme);
+      if (name === 'tabs') assert.ok((await page.locator('nav').evaluate(node => getComputedStyle(node).boxShadow)).includes(expected));
+      assert.notEqual(await page.locator('code').evaluate(node => getComputedStyle(node).backgroundColor), expected);
+    }
+    await invokeMenu(page, '当前已启用样式');
+    await page.locator('[data-ofd-coscene-canvas]').waitFor({ state: 'detached' });
+    assert.ok((await surfaces()).every(color => color === 'rgb(24, 21, 18)'));
+    // The next tab shares the same script preferences.
+    await invokeMenu(page, '当前已停用样式');
+    await page.locator('body[data-ofd-coscene-canvas]').waitFor();
+    await page.close();
+  }
 });
