@@ -813,7 +813,7 @@ test('Obsidian prose preset matches the preview, direct blocks and Feishu wrappe
 });
 
 
-test('limits the light Cycles color to titles and prose emphasis and smooths actual text spans', async t => {
+test('limits the light theme emphasis color to titles and prose emphasis and smooths actual text spans', async t => {
   const page = await openFixture(t, feishu + '/docx/obzz-colors', {
     documentContent: documentMarkup.replace('A table cell', '<strong id="cell-emphasis">Cell</strong>')
       .replace('Synthetic document paragraph',
@@ -827,10 +827,10 @@ test('limits the light Cycles color to titles and prose emphasis and smooths act
   await showSettings(page);
   await page.locator('#readingStyle').selectOption('obzz');
   await page.getByRole('button', { name: '保存设置' }).click();
-  await waitForStyle(page, '#title .ace-line', 'color', 'rgb(75, 75, 75)');
+  await waitForStyle(page, '#title .ace-line', 'color', 'rgb(56, 56, 56)');
   try {
     for (const q of ['#title .ace-line', '#heading1 .ace-line', '#heading2 .ace-line', '#bold', '#feishu-bold']) {
-      assert.equal(await color(q), 'rgb(75, 75, 75)', q);
+      assert.equal(await color(q), 'rgb(56, 56, 56)', q);
     }
     for (const q of ['#paragraph .ace-line > span', '#bullet .ace-line', '#quote-text .ace-line']) {
       assert.equal(await color(q), 'rgb(51, 51, 56)', q);

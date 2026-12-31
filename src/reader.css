@@ -460,7 +460,7 @@
   [data-ofd-root] [data-ofd-text] :is(strong, b, span[style*="font-weight: bold"], span[style*="font-weight:bold"]):not(
     [style*="color:"], [data-ofd-block="link"], [data-ofd-block="link"] *
   ) {
-    color: var(--ofd-emphasis-color, light-dark(#4b4b4b, oklch(94% 0 0)));
+    color: var(--ofd-emphasis-color, light-dark(#383838, oklch(94% 0 0)));
   }
   [data-ofd-root] [data-ofd-block="link"]:not(.mention-doc) :is(strong, b) {
     color: inherit;
@@ -471,7 +471,7 @@
   }
 
   [data-ofd-root] :is([data-ofd-block="title"], [data-ofd-block^="heading-"]) {
-    --ofd-block-color: light-dark(#4b4b4b, oklch(94% 0 0));
+    --ofd-block-color: light-dark(#383838, oklch(94% 0 0));
     --ofd-block-variant: normal;
     --ofd-block-letter-spacing: normal;
     --ofd-before: calc(1.5 * var(--ofd-heading-spacing));
