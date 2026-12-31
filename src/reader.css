@@ -491,16 +491,16 @@
     --ofd-after: calc(.5 * var(--ofd-heading-spacing));
   }
 
-  /* Feishu renders blocks either directly or inside separate virtualized wrappers. */
+  /* Only adjacent blocks share a margin. A render wrapper can hold many blocks. */
   [data-ofd-root] [data-ofd-top-level][data-ofd-block^="heading-"] {
     margin-block: var(--ofd-before) var(--ofd-after) !important;
   }
   [data-ofd-root] [data-ofd-body] > [data-ofd-top-level]:first-child,
   [data-ofd-root] [data-ofd-body] > .root-render-unit-container:first-child
-    > .render-unit-wrapper:first-child > [data-ofd-top-level],
+    > .render-unit-wrapper:first-child > [data-ofd-top-level]:first-child,
   [data-ofd-root] [data-ofd-block^="heading-"] + [data-ofd-top-level],
-  [data-ofd-root] .render-unit-wrapper:has(> [data-ofd-block^="heading-"])
-    + .render-unit-wrapper > [data-ofd-top-level] {
+  [data-ofd-root] .render-unit-wrapper:has(> [data-ofd-block^="heading-"]:last-child)
+    + .render-unit-wrapper > [data-ofd-top-level]:first-child {
     margin-block-start: 0 !important;
   }
   [data-ofd-root] [data-ofd-top-level]:is([data-ofd-block="paragraph"],
@@ -515,12 +515,12 @@
   }
   /* The native text block reserves a 2px caret gutter on each side. */
   [data-ofd-root] .docx-text-block[data-ofd-top-level][data-ofd-block="paragraph"]:has(.text-block-wrapper),
-  [data-ofd-root] .block[data-ofd-top-level][data-ofd-block^="heading-"]:has(.text-block-wrapper) {
+  [data-ofd-root] .block[data-ofd-top-level][data-ofd-block^="heading-"]:has(.heading-content) {
     max-inline-size: calc(var(--ofd-line-width) + 4px);
   }
   [data-ofd-root] [data-ofd-block="paragraph"] + [data-ofd-top-level][data-ofd-block="paragraph"],
-  [data-ofd-root] .render-unit-wrapper:has(> [data-ofd-block="paragraph"])
-    + .render-unit-wrapper > [data-ofd-top-level][data-ofd-block="paragraph"] {
+  [data-ofd-root] .render-unit-wrapper:has(> [data-ofd-block="paragraph"]:last-child)
+    + .render-unit-wrapper > [data-ofd-top-level][data-ofd-block="paragraph"]:first-child {
     margin-block-start: var(--ofd-p-spacing) !important;
   }
 }

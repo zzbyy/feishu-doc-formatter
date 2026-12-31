@@ -785,6 +785,22 @@ test('Obsidian prose preset matches the preview, direct blocks and Feishu wrappe
       body.append(group);
     });
     await verify();
+    // A virtual render unit may own the entire section or a range of blocks.
+    await page.locator('.root-render-unit-container').evaluate(group => {
+      const first = group.firstElementChild;
+      for (const wrapper of [...group.children].slice(1)) {
+        first.append(...wrapper.children);
+        wrapper.remove();
+      }
+    });
+    await verify();
+    await page.locator('.root-render-unit-container').evaluate(group => {
+      const first = group.firstElementChild;
+      const second = first.cloneNode(false);
+      while (first.children.length > 3) second.append(first.children[3]);
+      group.append(second);
+    });
+    await verify();
     await page.locator('#codeScale').fill('0.75');
     await page.locator('#bodySize').fill('19');
     await save.click();
