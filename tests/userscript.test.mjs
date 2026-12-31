@@ -903,3 +903,42 @@ test('Quattro emphasis preserves mixed text, other fonts, headings, links and ta
     await page.getByRole('status').getByText('已恢复默认').waitFor();
   }
 });
+
+test('centers top-level code at the configured prose width without losing horizontal scrolling', async t => {
+  const session = await launchUserscript({
+    gmValues: { 'reader.readingStyle': 'obzz', 'reader.lineWidth': 680 },
+    colorScheme: 'dark',
+  });
+  t.after(() => session.browser.close());
+  const page = await session.context.newPage();
+  const url = feishu + '/docx/code-alignment';
+  await page.route(url, route => route.fulfill({
+    contentType: 'text/html; charset=utf-8',
+    body: fixture({
+      documentContent: documentMarkup.replace('const sample = ', 'longLine'.repeat(50)),
+      nativeStyles: `
+        #body { width: 820px; }
+        .docx-code-block { margin-inline: 0; }
+        .code-block-content { overflow-x: auto; white-space: pre; }
+        .code-line-wrapper { width: max-content; }
+      `,
+    }),
+  }));
+  await page.goto(url);
+  await page.locator('#code[data-ofd-top-level]').waitFor();
+  for (const [available, expected] of [[820, 680], [530, 530], [1050, 680]]) {
+    await page.locator('#body').evaluate((body, px) => { body.style.width = px + 'px'; }, available);
+    const layout = await page.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      const text = box('#paragraph');
+      const code = box('#code .code-block');
+      const scroller = document.querySelector('#code .code-block-content');
+      scroller.scrollLeft = 50;
+      return {
+        left: text.left - code.left, right: text.right - code.right,
+        width: code.width, scroll: scroller.scrollLeft, table: box('#native-table').width,
+      };
+    });
+    assert.deepEqual(layout, { left: 0, right: 0, width: expected, scroll: 50, table: 850 });
+  }
+});

@@ -541,7 +541,7 @@
   }
   [data-ofd-root] [data-ofd-top-level]:is([data-ofd-block="paragraph"],
     [data-ofd-block$="-list"], [data-ofd-block="quote"], [data-ofd-block="callout"],
-    [data-ofd-block="todo"], [data-ofd-block^="heading-"], [data-ofd-block="divider"]),
+    [data-ofd-block="todo"], [data-ofd-block^="heading-"], [data-ofd-block="code"], [data-ofd-block="divider"]),
   [data-ofd-root] [data-ofd-block="title"] {
     max-inline-size: var(--ofd-line-width);
     margin-inline: auto !important;
