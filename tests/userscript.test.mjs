@@ -752,7 +752,7 @@ test('Obsidian prose preset matches the preview, direct blocks and Feishu wrappe
       assert.match(text['font-family'], /iA Writer Quattro V.*HYBaoSongJ/);
       assert.equal(text['font-size'], '17px');
       assert.equal(text['line-height'], '30.26px');
-      assert.equal(text.color, 'rgb(51, 51, 56)');
+      assert.equal(text.color, 'rgb(96, 96, 96)');
       assert.equal(text['text-autospace'], 'normal');
       if (process.platform === 'darwin') assert.equal(text['-webkit-font-smoothing'], 'auto');
       assert.deepEqual(await styles(page, '#heading2 .ace-line', ['font-size', 'font-weight', 'line-height', 'letter-spacing']),
@@ -809,5 +809,44 @@ test('Obsidian prose preset matches the preview, direct blocks and Feishu wrappe
   } finally {
     await page.getByRole('button', { name: '恢复默认' }).click();
     await waitForStyle(page, '#paragraph', 'width', '800px');
+  }
+});
+
+
+test('uses the Cycles palette only in light Obsidian prose and smooths actual text spans', async t => {
+  const page = await openFixture(t, feishu + '/docx/obzz-colors', {
+    documentContent: documentMarkup.replace('Synthetic document paragraph',
+      '正文 <strong id="bold">重点</strong> <span id="feishu-bold" style="font-weight: bold">加粗</span>' +
+      '<span id="authored" style="font-weight: bold; color: red">保留标注色</span>' +
+      '<a id="external" target="_blank" href="https://example.org"><strong>外链</strong></a>'),
+    nativeStyles: '.ace-line span { -webkit-font-smoothing: antialiased; }',
+  });
+  const color = async selector => (await styles(page, selector, ['color'])).color;
+  await page.locator(rootSelector).waitFor();
+  await showSettings(page);
+  await page.locator('#readingStyle').selectOption('obzz');
+  await page.getByRole('button', { name: '保存设置' }).click();
+  await waitForStyle(page, '#paragraph .ace-line', 'color', 'rgb(96, 96, 96)');
+  try {
+    for (const q of ['#title .ace-line', '#heading1 .ace-line', '#heading2 .ace-line', '#bold', '#feishu-bold']) {
+      assert.equal(await color(q), 'rgb(75, 75, 75)', q);
+    }
+    for (const q of ['#paragraph .ace-line > span', '#bullet .ace-line', '#quote-text .ace-line']) {
+      assert.equal(await color(q), 'rgb(96, 96, 96)', q);
+    }
+    assert.equal(await color('#authored'), 'rgb(255, 0, 0)');
+    for (const q of ['#inline-link', '#external strong']) assert.equal(await color(q), 'rgb(76, 110, 166)');
+    assert.equal(await color('#cell-text .ace-line'), 'rgb(51, 51, 56)');
+    assert.equal(await color('#app-header'), 'rgb(9, 41, 87)');
+    if (process.platform === 'darwin') {
+      await waitForStyle(page, '#paragraph .ace-line > span', '-webkit-font-smoothing', 'auto');
+    }
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await waitForStyle(page, '#paragraph .ace-line', 'color', 'rgb(237, 237, 237)');
+    assert.equal(await color('#inline-link'), 'rgb(173, 81, 76)');
+    assert.equal(await color('#heading1 .ace-line'), 'oklch(0.94 0 0)');
+  } finally {
+    await page.getByRole('button', { name: '恢复默认' }).click();
+    await page.getByRole('status').getByText('已恢复默认').waitFor();
   }
 });
