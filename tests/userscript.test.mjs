@@ -733,3 +733,65 @@ test('removes formatting when single-page navigation leaves a document route', a
   assert.equal(await page.locator('[data-ofd-block]').count(), 0);
   await waitForStyle(page, '#page', 'background-color', 'rgb(252, 253, 254)');
 });
+
+test('Obsidian prose preset matches the preview, direct blocks and Feishu wrappers', async t => {
+  const page = await openFixture(t, feishu + '/docx/obzz');
+  await page.locator(rootSelector).waitFor();
+  await showSettings(page);
+  await page.locator('#readingStyle').selectOption('obzz');
+  await waitForStyle(page, '#preview [data-ofd-block="paragraph"]', 'line-height', '30.26px');
+  assert.equal((await styles(page, '#paragraph', ['width'])).width, '800px');
+  const save = page.getByRole('button', { name: '保存设置' });
+  await save.click();
+  await waitForStyle(page, '#paragraph', 'width', '640px');
+  try {
+    const verify = async () => {
+      const text = await styles(page, '#paragraph .ace-line', [
+        'font-family', 'font-size', 'line-height', 'color', 'text-autospace', '-webkit-font-smoothing',
+      ]);
+      assert.match(text['font-family'], /iA Writer Quattro V.*HYBaoSongJ/);
+      assert.equal(text['font-size'], '17px');
+      assert.equal(text['line-height'], '30.26px');
+      assert.equal(text.color, 'rgb(51, 51, 56)');
+      assert.equal(text['text-autospace'], 'normal');
+      if (process.platform === 'darwin') assert.equal(text['-webkit-font-smoothing'], 'auto');
+      assert.deepEqual(await styles(page, '#heading2 .ace-line', ['font-size', 'font-weight', 'line-height', 'letter-spacing']),
+        { 'font-size': '21.76px', 'font-weight': '550', 'line-height': '29.376px', 'letter-spacing': '-0.3264px' });
+      assert.equal((await styles(page, '#heading1', ['border-bottom-width']))['border-bottom-width'], '0px');
+      assert.equal((await styles(page, '#native-table', ['width'])).width, '850px');
+      assert.equal((await styles(page, '#inline-code', ['font-size']))['font-size'], '14.96px');
+      assert.equal((await styles(page, '#code .code-line-wrapper', ['font-size']))['font-size'], '13.6px');
+      assert.equal((await styles(page, '#code .code-line-wrapper', ['line-height']))['line-height'], '22.1px');
+      assert.equal((await styles(page, '#app-header', ['font-size']))['font-size'], '14px');
+      assert.deepEqual(await page.evaluate(() => {
+        const box = id => document.getElementById(id).getBoundingClientRect();
+        return [box('heading2').top - box('lead').bottom, box('paragraph').top - box('heading2').bottom,
+          box('tail').top - box('paragraph').bottom];
+      }), [64, 12, 16]);
+    };
+    await page.locator('#heading2').evaluate((heading, html) => heading.insertAdjacentHTML('beforebegin', html), paragraph('lead', 'Intro'));
+    await page.locator('#paragraph').evaluate((p, html) => p.insertAdjacentHTML('afterend', html), paragraph('tail', 'Next'));
+    await page.locator('#tail[data-ofd-top-level]').waitFor();
+    await verify();
+    await page.locator('#body').evaluate(body => {
+      const group = document.createElement('div');
+      group.className = 'root-render-unit-container';
+      for (const block of [...body.children]) {
+        const wrap = document.createElement('div');
+        wrap.className = 'render-unit-wrapper';
+        wrap.append(block);
+        group.append(wrap);
+      }
+      body.append(group);
+    });
+    await verify();
+    await page.locator('#codeScale').fill('0.75');
+    await page.locator('#bodySize').fill('19');
+    await save.click();
+    await waitForStyle(page, '#paragraph .ace-line', 'font-size', '19px');
+    await waitForStyle(page, '#inline-code', 'font-size', '14.25px');
+  } finally {
+    await page.getByRole('button', { name: '恢复默认' }).click();
+    await waitForStyle(page, '#paragraph', 'width', '800px');
+  }
+});

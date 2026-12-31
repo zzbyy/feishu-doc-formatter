@@ -273,7 +273,7 @@
   background-color: var(--ofd-code-background, var(--ofd-background-secondary));
   color: var(--ofd-code-normal, inherit);
   font-family: var(--ofd-font-monospace, monospace);
-  font-size: calc(var(--ofd-block-size, var(--ofd-font-text-size)) * var(--ofd-code-scale, 0.8));
+  font-size: calc(var(--ofd-block-size, var(--ofd-font-text-size)) * var(--ofd-inline-code-scale, var(--ofd-code-scale, 0.8)));
   border-radius: var(--ofd-code-radius, initial);
   border: 1px solid var(--ofd-background-modifier-border, transparent);
   padding: var(--ofd-code-inline-padding, initial);
@@ -418,4 +418,109 @@
 [data-ofd-root] [data-ofd-text]::selection,
 [data-ofd-root] [data-ofd-text] ::selection {
   background-color: var(--ofd-selection-background);
+}
+
+/* Keep Chinese double quotes in the local Song face without replacing Latin letters. */
+@font-face {
+  font-family: "OFD Song Quotes";
+  src: local("HYa2gj"), local("HYBaoSongJ");
+  unicode-range: U+201C-201D;
+}
+
+/* The inherited setting drives both the document and the shadow-root preview. */
+@container style(--ofd-reading-style: obzz) {
+  [data-ofd-root] :is([data-ofd-text], [data-ofd-text] .ace-line, [data-ofd-code-text]) {
+    -webkit-font-smoothing: auto !important;
+  }
+
+  [data-ofd-root] :is([data-ofd-block="paragraph"], [data-ofd-block$="-list"],
+      [data-ofd-block="todo"], [data-ofd-block="quote"], [data-ofd-block="callout"]) {
+    --ofd-block-font: "OFD Song Quotes", var(--ofd-font-text);
+  }
+
+  [data-ofd-root] :is([data-ofd-text], [data-ofd-text] .ace-line) {
+    text-autospace: normal;
+    text-wrap: pretty;
+  }
+
+  [data-ofd-root] [data-ofd-block="code"] {
+    --ofd-block-height: 1.625;
+  }
+
+  [data-ofd-root] :is([data-ofd-block="inline-code"], code) {
+    text-autospace: no-autospace;
+    text-wrap: wrap;
+  }
+
+  [data-ofd-root] [data-ofd-text] :is(strong, b),
+  [data-ofd-root] [data-ofd-text] span:is([style*="font-weight: bold"], [style*="font-weight:bold"]):not([style*="color:"]) {
+    color: light-dark(oklch(20.4627% 0 0), oklch(94% 0 0));
+  }
+
+  [data-ofd-root] [data-ofd-block="table"] [data-ofd-text] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-ofd-root] :is([data-ofd-block="title"], [data-ofd-block^="heading-"]) {
+    --ofd-block-color: light-dark(oklch(20.4627% 0 0), oklch(94% 0 0));
+    --ofd-block-variant: normal;
+    --ofd-block-letter-spacing: normal;
+    --ofd-before: calc(1.5 * var(--ofd-heading-spacing));
+    --ofd-after: calc(.375 * var(--ofd-heading-spacing));
+    & :is([data-ofd-text], .ace-line) { text-wrap: balance; }
+  }
+
+  [data-ofd-root] :is([data-ofd-block="title"], [data-ofd-block="heading-1"],
+      [data-ofd-block="heading-2"], [data-ofd-block="heading-3"]) {
+    --ofd-block-letter-spacing: -.015em;
+    letter-spacing: -.015em;
+  }
+
+  [data-ofd-root] [data-ofd-block="heading-1"] {
+    --ofd-before: calc(4 * var(--ofd-heading-spacing));
+    --ofd-after: var(--ofd-heading-spacing);
+    padding-block-end: 0;
+    border-block-end: none;
+  }
+  [data-ofd-root] [data-ofd-block="heading-2"] {
+    --ofd-before: calc(4 * var(--ofd-heading-spacing));
+    --ofd-after: calc(.75 * var(--ofd-heading-spacing));
+  }
+  [data-ofd-root] [data-ofd-block="heading-3"] {
+    --ofd-before: calc(2.25 * var(--ofd-heading-spacing));
+    --ofd-after: calc(.5 * var(--ofd-heading-spacing));
+  }
+
+  /* Feishu renders blocks either directly or inside separate virtualized wrappers. */
+  [data-ofd-root] [data-ofd-top-level][data-ofd-block^="heading-"] {
+    margin-block: var(--ofd-before) var(--ofd-after) !important;
+  }
+  [data-ofd-root] [data-ofd-body] > [data-ofd-top-level]:first-child,
+  [data-ofd-root] [data-ofd-body] > .root-render-unit-container:first-child
+    > .render-unit-wrapper:first-child > [data-ofd-top-level],
+  [data-ofd-root] [data-ofd-block^="heading-"] + [data-ofd-top-level],
+  [data-ofd-root] .render-unit-wrapper:has(> [data-ofd-block^="heading-"])
+    + .render-unit-wrapper > [data-ofd-top-level] {
+    margin-block-start: 0 !important;
+  }
+  [data-ofd-root] [data-ofd-top-level]:is([data-ofd-block="paragraph"],
+    [data-ofd-block$="-list"], [data-ofd-block="quote"], [data-ofd-block="callout"],
+    [data-ofd-block="todo"], [data-ofd-block^="heading-"], [data-ofd-block="divider"]),
+  [data-ofd-root] [data-ofd-block="title"] {
+    max-inline-size: var(--ofd-line-width);
+    margin-inline: auto !important;
+  }
+  [data-ofd-root] [data-ofd-top-level][data-ofd-block="paragraph"] {
+    margin-block-end: 0;
+  }
+  /* The native text block reserves a 2px caret gutter on each side. */
+  [data-ofd-root] .docx-text-block[data-ofd-top-level][data-ofd-block="paragraph"]:has(.text-block-wrapper),
+  [data-ofd-root] .block[data-ofd-top-level][data-ofd-block^="heading-"]:has(.text-block-wrapper) {
+    max-inline-size: calc(var(--ofd-line-width) + 4px);
+  }
+  [data-ofd-root] [data-ofd-block="paragraph"] + [data-ofd-top-level][data-ofd-block="paragraph"],
+  [data-ofd-root] .render-unit-wrapper:has(> [data-ofd-block="paragraph"])
+    + .render-unit-wrapper > [data-ofd-top-level][data-ofd-block="paragraph"] {
+    margin-block-start: var(--ofd-p-spacing) !important;
+  }
 }

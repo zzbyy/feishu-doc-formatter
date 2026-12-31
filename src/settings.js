@@ -74,6 +74,10 @@ const OFDSettings = (() => {
   numeric('lineWidth', '正文最大宽度', 'line-width', 'px', 240, 2400);
   numeric('paragraphSpacing', '段落间距', 'p-spacing', 'px', 0, 160);
 
+  select('readingStyle', '阅读主题', 'reading-style', [
+    ['baseline', 'Baseline'], ['obzz', 'Obsidian 长文'],
+  ]);
+
   group = '标题层级';
   font('headingFont', '章节标题字体', 'font-heading');
   numeric('headingLineHeight', '章节标题行高', 'heading-line-height', '倍', 0.8, 4);
@@ -179,13 +183,28 @@ const OFDSettings = (() => {
     Storage.touch();
   }
 
+  // Apply the preset beneath individual settings. Do not write defaults into GM storage.
+  const mono = '"iA Writer Mono V", "iA Writer Duo V", "iA Writer Quattro V", "Paper Mono", "Work Sans", HYBaoSongJ, "LXGW Neo ZhiSong Screen Full", "LiSong Pro", "LXGW Neo ZhiSong Plus", Inter, system-ui, sans-serif';
+  const obzz = {
+    bodyFont: '"iA Writer Quattro V", ' + mono, bodySize: 17, bodyLineHeight: 1.78,
+    lineWidth: 640, paragraphSpacing: 16, headingLineHeight: 1.35, headingSpacing: 16,
+    h1Size: 25.84, h2Size: 21.76, h3Size: 19.04, h4Size: 17, h5Size: 16.32, h6Size: 15.98,
+    h1Weight: 550, h2Weight: 550, h3Weight: 550, h4Weight: 550, h5Weight: 500, h6Weight: 500,
+    titleWeight: 550, tableFont: mono,
+  };
+
   function apply(target, overrides) {
+    const preset = overrides.readingStyle === 'obzz' ? obzz : {};
     for (const field of fields) {
-      const raw = overrides[field.key];
+      const raw = overrides[field.key] ?? preset[field.key];
       const value = validate(field, raw);
       if (value === null) target.style.removeProperty(field.token);
       else target.style.setProperty(field.token, String(value) + (field.unit === 'px' ? 'px' : ''));
     }
+    // A custom code scale still controls both inline and fenced code.
+    if (overrides.readingStyle === 'obzz' && overrides.codeScale == null) {
+      target.style.setProperty('--ofd-inline-code-scale', '0.88');
+    } else target.style.removeProperty('--ofd-inline-code-scale');
     if (overrides.titleAlign) {
       const aligns = { left: 'flex-start', center: 'center', right: 'flex-end' };
       target.style.setProperty('--ofd-inline-title-justify', aligns[overrides.titleAlign]);

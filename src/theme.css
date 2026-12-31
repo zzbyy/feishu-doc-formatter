@@ -24,6 +24,7 @@
 }
 
 [data-ofd-root] {
+  --ofd-reading-style: baseline;
   --ofd-selection-background: light-dark(oklch(0.7 0.15 283 / 20%), #353a42);
   --ofd-text-highlight: light-dark(#4c6284, #c2daf7);
   --ofd-text-highlight-bg: light-dark(#c2daf7, #ad514c44);
