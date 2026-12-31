@@ -188,6 +188,7 @@ const OFDSettings = (() => {
   const obzz = {
     bodyFont: '"iA Writer Quattro V", ' + mono, bodySize: 17, bodyLineHeight: 1.78,
     lineWidth: 640, paragraphSpacing: 16, headingLineHeight: 1.35, headingSpacing: 16,
+    headingFont: '"Google Sans Flex", "Google Sans", Avenir, system-ui, sans-serif',
     h1Size: 25.84, h2Size: 21.76, h3Size: 19.04, h4Size: 17, h5Size: 16.32, h6Size: 15.98,
     h1Weight: 550, h2Weight: 550, h3Weight: 550, h4Weight: 550, h5Weight: 500, h6Weight: 500,
     titleWeight: 550, tableFont: mono,
@@ -201,6 +202,11 @@ const OFDSettings = (() => {
       if (value === null) target.style.removeProperty(field.token);
       else target.style.setProperty(field.token, String(value) + (field.unit === 'px' ? 'px' : ''));
     }
+    // Only opt in when Quattro is the first family. Respect custom body fonts.
+    const family = (overrides.bodyFont ?? preset.bodyFont ?? '').split(',')[0].trim().replace(/^["']|["']$/g, '');
+    if (overrides.readingStyle === 'obzz' && family.toLowerCase() === 'ia writer quattro v') {
+      target.style.setProperty('--ofd-quattro-emphasis', 'on');
+    } else target.style.removeProperty('--ofd-quattro-emphasis');
     // A custom code scale still controls both inline and fenced code.
     if (overrides.readingStyle === 'obzz' && overrides.codeScale == null) {
       target.style.setProperty('--ofd-inline-code-scale', '0.88');

@@ -427,6 +427,33 @@
   unicode-range: U+201C-201D;
 }
 
+/* Keep the original text nodes intact in the editor. The 600 face matches
+   the existing bold run, but only its Latin glyphs use the Quattro 530 axis. */
+@font-face {
+  font-family: "OFD Quattro Emphasis";
+  src: local("iAWriterQuattroV-Regular"), local("iA Writer Quattro V");
+  font-weight: 600;
+  font-variation-settings: "wght" 530;
+  unicode-range: U+0020-007E, U+00C0-024F, U+1E00-1EFF;
+}
+@font-face {
+  font-family: "OFD Quattro Emphasis";
+  src: local("iAWriterQuattroV-Italic"), local("iA Writer Quattro V Italic");
+  font-style: italic;
+  font-weight: 600;
+  font-variation-settings: "wght" 530;
+  unicode-range: U+0020-007E, U+00C0-024F, U+1E00-1EFF;
+}
+
+@container style(--ofd-quattro-emphasis: on) {
+  [data-ofd-root] [data-ofd-text] :is(strong, b, span[style*="font-weight: bold"], span[style*="font-weight:bold"]):not(
+    :is([data-ofd-block="title"], [data-ofd-block^="heading-"], [data-ofd-block="table"],
+      [data-ofd-block="link"], [data-ofd-block="inline-code"], a, code, pre, button, [role="button"]) *
+  ) {
+    font-family: "OFD Quattro Emphasis", var(--ofd-block-font, var(--ofd-font-text)) !important;
+  }
+}
+
 /* The inherited setting drives both the document and the shadow-root preview. */
 @container style(--ofd-reading-style: obzz) {
   /* Feishu applies antialiased again on the spans that actually paint the glyphs. */

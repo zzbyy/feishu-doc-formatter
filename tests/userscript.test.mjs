@@ -855,3 +855,51 @@ test('limits the light theme emphasis color to titles and prose emphasis and smo
     await page.getByRole('status').getByText('已恢复默认').waitFor();
   }
 });
+
+test('Quattro emphasis preserves mixed text, other fonts, headings, links and tables', async t => {
+  const page = await openFixture(t, feishu + '/docx/obzz-quattro', {
+    documentContent: documentMarkup
+      .replace('Synthetic document paragraph', '<span id="mixed" style="font-weight: bold">IEEE 标准</span> <b id="latin">Robotics</b>')
+      .replace('First section', '<strong id="heading-word">Heading</strong>')
+      .replace('another page', '<strong id="link-word">Link</strong>')
+      .replace('A table cell', '<b id="cell-word">Cell</b>'),
+  });
+  await page.locator(rootSelector).waitFor();
+  const original = await page.locator('#mixed').elementHandle();
+  const font = async q => (await styles(page, q, ['font-family']))['font-family'];
+  assert.doesNotMatch(await font('#mixed'), /OFD Quattro Emphasis/);
+  await showSettings(page);
+  const save = page.getByRole('button', { name: '保存设置' });
+  await page.locator('#readingStyle').selectOption('obzz');
+  await save.click();
+  await waitForStyle(page, '#page', '--ofd-quattro-emphasis', 'on');
+  try {
+    assert.match(await font('#heading1 .ace-line'), /^"Google Sans Flex"/);
+    for (const q of ['#mixed', '#latin']) {
+      assert.match(await font(q), /^"OFD Quattro Emphasis".*iA Writer Quattro V/);
+      assert.equal((await styles(page, q, ['font-weight']))['font-weight'], '600');
+    }
+    for (const q of ['#heading-word', '#cell-word', '#link-word', '#inline-code', '#paragraph .ace-line']) {
+      assert.doesNotMatch(await font(q), /OFD Quattro Emphasis/);
+    }
+    assert.equal(await original.evaluate(node => node.isConnected && node.childNodes.length === 1 && node.textContent === 'IEEE 标准'), true);
+    const faces = await page.evaluate(() => Array.from(document.fonts)
+      .filter(f => f.family.includes('OFD Quattro Emphasis'))
+      .map(f => [f.style, f.variationSettings, f.unicodeRange]));
+    assert.equal(faces.length, 2);
+    for (const [, axes, range] of faces) {
+      assert.equal(axes, '"wght" 530');
+      assert.match(range, /U\+20-7E/i);
+      assert.doesNotMatch(range, /4E00/i);
+    }
+    await page.locator('#bodyFont').fill('Georgia, serif');
+    await page.locator('#headingFont').fill('Avenir');
+    await save.click();
+    await waitForStyle(page, '#heading1 .ace-line', 'font-family', 'Avenir');
+    assert.doesNotMatch(await font('#mixed'), /OFD Quattro Emphasis/);
+    assert.match(await font('#mixed'), /Georgia/);
+  } finally {
+    await page.getByRole('button', { name: '恢复默认' }).click();
+    await page.getByRole('status').getByText('已恢复默认').waitFor();
+  }
+});
