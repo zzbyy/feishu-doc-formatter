@@ -435,23 +435,9 @@
     -webkit-font-smoothing: auto !important;
   }
 
-  [data-ofd-root] [data-ofd-block="link"]:not(.mention-doc) {
-    --ofd-link-color: light-dark(#4c6ea6, var(--ofd-text-accent));
-    --ofd-link-external-color: var(--ofd-link-color);
-  }
-  @media (prefers-color-scheme: light) {
-    [data-ofd-root] [data-ofd-block="link"]:not(.mention-doc) {
-      --ofd-link-decoration: underline;
-      --ofd-link-external-decoration: underline;
-      text-decoration-color: #bcc8dd;
-    }
-  }
-
   [data-ofd-root] :is([data-ofd-block="paragraph"], [data-ofd-block$="-list"],
       [data-ofd-block="todo"], [data-ofd-block="quote"], [data-ofd-block="callout"]) {
     --ofd-block-font: "OFD Song Quotes", var(--ofd-font-text);
-    --ofd-block-color: light-dark(#606060, var(--ofd-text-normal));
-    --ofd-italic-color: var(--ofd-block-color);
   }
 
   [data-ofd-root] :is([data-ofd-text], [data-ofd-text] .ace-line) {
@@ -468,10 +454,13 @@
     text-wrap: wrap;
   }
 
+  [data-ofd-root] [data-ofd-block="table"] {
+    --ofd-emphasis-color: light-dark(oklch(20.4627% 0 0), oklch(94% 0 0));
+  }
   [data-ofd-root] [data-ofd-text] :is(strong, b, span[style*="font-weight: bold"], span[style*="font-weight:bold"]):not(
     [style*="color:"], [data-ofd-block="link"], [data-ofd-block="link"] *
   ) {
-    color: light-dark(#4b4b4b, oklch(94% 0 0));
+    color: var(--ofd-emphasis-color, light-dark(#4b4b4b, oklch(94% 0 0)));
   }
   [data-ofd-root] [data-ofd-block="link"]:not(.mention-doc) :is(strong, b) {
     color: inherit;
